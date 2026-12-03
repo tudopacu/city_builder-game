@@ -77,11 +77,6 @@
             </div>
             
             <div class="form-group">
-                <label for="authCookie">Auth Cookie:</label>
-                <input type="text" id="authCookie" value="sample-auth-token-abc123">
-            </div>
-            
-            <div class="form-group">
                 <label for="backendUrl">Backend URL (optional):</label>
                 <input type="text" id="backendUrl" value="/api" placeholder="/api">
             </div>
@@ -104,7 +99,6 @@
             // Get values from form
             const playerId = document.getElementById('playerId').value;
             const username = document.getElementById('username').value;
-            const authCookie = document.getElementById('authCookie').value;
             const backendUrl = document.getElementById('backendUrl').value || '/api';
             
             // Start the game with configuration
@@ -113,13 +107,11 @@
                     id: playerId,
                     username: username
                 },
-                authCookie: authCookie,
                 backendUrl: backendUrl
             });
             
             console.log('Game started with configuration:', {
                 player: { id: playerId, username },
-                authCookie,
                 backendUrl
             });
         }

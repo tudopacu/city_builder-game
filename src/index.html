@@ -2,6 +2,15 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="referrer" content="strict-origin">
+    <script>
+        // Older portals included a token in the launch URL. Authentication uses the API cookie.
+        const launchUrl = new URL(window.location.href);
+        if (launchUrl.searchParams.has('token')) {
+            launchUrl.searchParams.delete('token');
+            window.history.replaceState(window.history.state, '', launchUrl.href);
+        }
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>City Builder Game</title>
     <style>

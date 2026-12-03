@@ -7,7 +7,7 @@ This document summarizes the implementation of the city builder game built with 
 ## Requirements Met
 
 ✅ **Player Object at Startup**: The game accepts a player object with `id` and `username` fields
-✅ **Cookie Authentication**: Authentication cookie is set automatically via `ApiService`
+✅ **Cookie Authentication**: The browser sends the API session cookie set at login
 ✅ **Backend Integration**: Makes GET request to `/api/map` to fetch isometric map data
 ✅ **Isometric Map**: Renders a diamond-shaped isometric grid with proper coordinate transformation
 
@@ -15,13 +15,12 @@ This document summarizes the implementation of the city builder game built with 
 
 ### Entry Point (`src/main.ts`)
 - Exports `startGame()` function to initialize the game
-- Accepts `GameConfig` with player info, auth cookie, and backend URL
+- Accepts `GameConfig` with player info
 - Creates Phaser game instance with custom scene
 - Auto-starts in development mode with demo configuration
 
-### API Service (`src/services/ApiService.ts`)
+### Game API requests
 - Handles backend communication with cookie-based authentication
-- Sets authentication cookie using `document.cookie`
 - Fetches map data from backend API endpoint
 - Provides fallback demo data when backend is unavailable
 - Uses `credentials: 'include'` for cookie transmission
@@ -69,7 +68,7 @@ All components have been tested:
 **GET** `/api/map`
 
 **Headers:**
-- Cookie: `auth=<token>`
+- Cookie: `auth_token=<session cookie>`
 
 **Response:**
 ```json
@@ -104,18 +103,14 @@ const game = startGame({
   player: {
     id: 'user-123',
     username: 'PlayerName'
-  },
-  authCookie: 'your-session-token',
-  backendUrl: 'https://api.example.com/v1'
+  }
 });
 ```
 
 Or via the global window function:
 ```javascript
 window.startCityBuilderGame({
-  player: { id: '123', username: 'Player' },
-  authCookie: 'token',
-  backendUrl: '/api'
+  player: { id: 123, username: 'Player' }
 });
 ```
 

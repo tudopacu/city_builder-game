@@ -5,7 +5,7 @@ import {Player} from "./models/Player";
 
 /**
  * Initialize and start the city builder game
- * @param config Game configuration including player info and auth cookie
+ * @param config Game configuration including player info
  */
 export function startGame(config: GameConfig): Phaser.Game {
 
@@ -44,7 +44,6 @@ declare global {
 }
 
 (async () => {
-  const token = new URLSearchParams(window.location.search).get('token');
   let player: Player;
 
   try {
@@ -58,10 +57,5 @@ declare global {
 
   window.startCityBuilderGame = startGame;
 
-  const config: GameConfig = {
-    player: player,
-    authCookie: token as string,
-  };
-
-  startGame(config);
+  startGame({ player });
 })();

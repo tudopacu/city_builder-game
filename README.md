@@ -6,7 +6,7 @@ An isometric city builder game built with Phaser 3 and TypeScript.
 
 - **Isometric Map Rendering**: Displays a grid-based isometric map with tile-based graphics
 - **Backend Integration**: Fetches map data from a backend API with cookie-based authentication
-- **Player Authentication**: Receives player information (ID, username) and authentication cookie at startup
+- **Player Authentication**: Loads the signed-in player using the existing API session
 - **Interactive Camera**: Pan and zoom controls for navigating the map
 - **TypeScript**: Fully typed codebase for better developer experience
 - **Modular Architecture**: Clean separation of concerns with services, scenes, and types
@@ -57,14 +57,12 @@ The game can be started by calling the `startCityBuilderGame` function with the 
 ```typescript
 import { startGame } from './src/main';
 
-// Start the game with player info and auth cookie
+// Start the game with player info
 startGame({
   player: {
     id: 'user-123',
     username: 'PlayerName'
-  },
-  authCookie: 'your-auth-cookie-token',
-  backendUrl: 'https://your-backend.com/api' // optional, defaults to '/api'
+  }
 });
 ```
 
@@ -87,9 +85,7 @@ When embedding in a web application:
             player: {
                 id: getCurrentUserId(),
                 username: getCurrentUsername()
-            },
-            authCookie: getAuthToken(),
-            backendUrl: '/api'
+            }
         });
     </script>
 </body>
@@ -119,7 +115,7 @@ Returns isometric map data with the following structure:
 }
 ```
 
-**Authentication**: The request includes the authentication cookie set during game initialization.
+**Authentication**: The request includes the authentication cookie set by the backend at login.
 
 **Fallback**: If the backend is unavailable, the game will use a default 10x10 grass map for testing.
 
@@ -145,9 +141,7 @@ In development mode, the game auto-starts with demo player configuration for tes
 
 ```typescript
 {
-  player: { id: 'demo-player-123', username: 'DemoPlayer' },
-  authCookie: 'demo-auth-cookie-token',
-  backendUrl: '/api'
+  player: { id: 123, username: 'DemoPlayer' }
 }
 ```
 
@@ -155,13 +149,10 @@ In development mode, the game auto-starts with demo player configuration for tes
 
 ### Cookie Management
 
-The `ApiService` automatically sets the authentication cookie when initialized:
-
-```typescript
-document.cookie = `auth=${authCookie}; path=/; SameSite=Strict`;
-```
-
-All subsequent API requests include this cookie via `credentials: 'include'`.
+The portal opens the configured game URL. The browser sends the API’s
+`auth_token` cookie with game requests through `credentials: 'include'`,
+including after a refresh. Older links containing a `token` query parameter
+are cleaned when the game page loads.
 
 ### Isometric Rendering
 

@@ -7,5 +7,6 @@ import {Player} from "../models/Player";
  */
 export interface GameConfig {
   player: Player;
-  authCookie: string;
+  /** @deprecated The browser sends the existing login cookie with API requests. */
+  authCookie?: string;
 }
