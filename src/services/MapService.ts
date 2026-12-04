@@ -1,4 +1,4 @@
-import { GameMap } from '../models/GameMap';
+import { AtlasMarker, GameMap, MapSummary } from '../models/GameMap';
 import { CONFIG } from '../configuration';
 import Phaser from "phaser";
 import {Tile} from "../models/Tile";
@@ -23,26 +23,26 @@ export class MapService {
         }
     }
 
-    static async getMap(): Promise<GameMap | undefined> {
-        try {
-            const response = await fetch(`${CONFIG.backendUrl}/game/map/1`, {
-                method: 'GET',
-                credentials: 'include',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-            });
+    static async getAtlasMarkers(signal: AbortSignal): Promise<AtlasMarker[]> {
+        const response = await fetch(`${CONFIG.backendUrl}/maps/atlas`, { credentials: 'include', signal });
+        if (response.status === 401) throw new Error('Sign in through the player portal to see the villages.');
+        if (!response.ok) throw new Error('Villages could not be loaded.');
+        const data: { maps: AtlasMarker[] } = await response.json();
+        return data.maps;
+    }
 
-            if (!response.ok) {
-                console.error('Error fetching map data:', new Error(`Failed to fetch map data: ${response.statusText}`));
-                return undefined;
-            }
+    static async getFirstMap(signal?: AbortSignal): Promise<MapSummary | null> {
+        const response = await fetch(`${CONFIG.backendUrl}/maps/first`, { credentials: 'include', signal });
+        if (response.status === 401) throw new Error('Sign in through the player portal to see the village.');
+        if (!response.ok) throw new Error('The village could not be loaded.');
+        const data: { map: MapSummary | null } = await response.json();
+        return data.map;
+    }
 
-            const data = await response.json();
-            return data.map as GameMap;
-        } catch (error) {
-            console.error('Error fetching map data:', error);
-            return undefined;
-        }
+    static async getMap(id: number, signal?: AbortSignal): Promise<GameMap> {
+        const response = await fetch(`${CONFIG.backendUrl}/game/map/${id}`, { credentials: 'include', signal });
+        if (!response.ok) throw new Error('The village map could not be opened.');
+        const data: { map: GameMap } = await response.json();
+        return data.map;
     }
 }

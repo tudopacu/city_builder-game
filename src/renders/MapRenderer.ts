@@ -1,5 +1,5 @@
 import {IsometricService} from "../services/IsometricService";
-import {TILE_SET_KEY} from "../constants/constants";
+import {mapTextureKey} from "../constants/constants";
 import {GameMap} from "../models/GameMap";
 import {Tile} from "../models/Tile";
 
@@ -23,7 +23,8 @@ export class MapRenderer {
             return;
         }
 
-        const terrains = map?.terrains;
+        const terrains = map.terrains;
+    const textureKey = mapTextureKey(map.id);
 
         if (!terrains) {
             console.error("No terrain data available to render the map.");
@@ -39,13 +40,13 @@ export class MapRenderer {
             const { isoX, isoY } = IsometricService.toIsometricCoordinates(tile.x, tile.y);
 
             // Fix: Use the correct texture key + integer tilesPerRow
-            const sourceImage = this.scene.textures.get(TILE_SET_KEY).getSourceImage();
+            const sourceImage = this.scene.textures.get(textureKey).getSourceImage();
             const tilesPerRow = Math.floor(sourceImage.width / RAW_W);
 
             // Fix: Integer frame index
             const frameIndex = tile.set_y * tilesPerRow + tile.set_x;
 
-            const tileImg = this.scene.add.image(isoX, isoY, TILE_SET_KEY, frameIndex);
+            const tileImg = this.scene.add.image(isoX, isoY, textureKey, frameIndex);
 
             tileImg.setCrop(CROP_X, CROP_Y, CROP_W, CROP_H);
             tileImg.setOrigin(0.5, 1);

@@ -8,9 +8,10 @@ import {StorageMenuService} from "../services/menus/StorageMenuService";
 import {POPULATION_CHANGED_EVENT, PopulationService, SHOW_MESSAGE_EVENT} from "../services/PopulationService";
 import {Population} from "../models/Population";
 
+import {MenuView, detail} from '../services/menus/MenuView';
+
 export class HUDLayer {
   private layer!: Layer;
-  private populationText: Phaser.GameObjects.Text | null = null;
   private messageText: Phaser.GameObjects.Text | null = null;
   public mainMenuService: MainMenuService | null = null;
   public buildingsMenuService: BuildingsMenuService | null = null;
@@ -28,66 +29,52 @@ export class HUDLayer {
 
   public create(): void {
     this.layer = this.scene.add.layer();
-    this.mainMenuService = new MainMenuService(this.scene, this);
-    this.buildingsMenuService = new BuildingsMenuService(this.scene, this);
-    this.productionMenuService = new ProductionMenuService(this.scene, this);
-    this.storageMenuService = new StorageMenuService(this.scene, this);
+    const view = new MenuView(this.scene.game.canvas.parentElement!);
+    this.scene.events.once('shutdown', () => {
+      view.close();
+      view.root.remove();
+    });
+    this.mainMenuService = new MainMenuService(this.scene, view);
+    this.buildingsMenuService = new BuildingsMenuService(this.scene, view);
+    this.productionMenuService = new ProductionMenuService(this.scene, view);
+    this.storageMenuService = new StorageMenuService(this.scene, view);
     this.mainMenuService.createMenu();
-    this.createPlayerInfo();
+    this.createStatusBar(view.root);
   }
 
-  private createPlayerInfo(): void {
-    const text = this.scene.add.text(10, 10, `Player: ${this.player.username}`, {
-      fontSize: '16px',
-      color: '#ffffff',
-      backgroundColor: '#000000',
-      padding: { x: 5, y: 5 },
-    });
+  private createStatusBar(root: HTMLElement): void {
+    const bar = document.createElement('header');
+    bar.className = 'village-status-bar';
+    bar.setAttribute('aria-label', 'Village status');
+    const name = detail(bar, `Player: ${this.player.username}`, 'village-player');
+    name.title = this.player.username;
+    const count = detail(bar, '', 'village-population');
+    count.setAttribute('role', 'status');
+    root.prepend(bar);
 
-    this.layer.add([text]);
-
-    this.populationText = this.scene.add.text(10, 44, '', {
-      fontSize: '16px',
-      color: '#ffffff',
-      backgroundColor: '#000000',
-      padding: { x: 5, y: 5 },
-    });
-    this.layer.add([this.populationText]);
-    this.updatePopulationText(PopulationService.getCurrent(this.scene));
-
-    this.scene.events.on(POPULATION_CHANGED_EVENT, (population: Population | null) => {
-      this.updatePopulationText(population);
-    });
-    this.scene.events.on(SHOW_MESSAGE_EVENT, (message: string) => {
-      this.showMessage(message);
+    const updatePopulation = (population: Population | null) => {
+      count.textContent = population
+        ? `Population: ${population.used}/${population.total} (${population.available} free)`
+        : 'Population: unavailable';
+      count.classList.toggle('shortage', population !== null && population.available <= 0);
+    };
+    const showMessage = (message: string) => this.showMessage(message, bar.offsetHeight + 8);
+    updatePopulation(PopulationService.getCurrent(this.scene));
+    this.scene.events.on(POPULATION_CHANGED_EVENT, updatePopulation);
+    this.scene.events.on(SHOW_MESSAGE_EVENT, showMessage);
+    this.scene.events.once('shutdown', () => {
+      this.scene.events.off(POPULATION_CHANGED_EVENT, updatePopulation);
+      this.scene.events.off(SHOW_MESSAGE_EVENT, showMessage);
     });
   }
 
-  private updatePopulationText(population: Population | null): void {
-    if (!this.populationText) {
-      return;
-    }
-
-    // Unknown, for example while loading or after a failed read. Do not show a made-up zero.
-    if (population === null) {
-      this.populationText.setText('Population: unavailable');
-      this.populationText.setColor('#cccccc');
-      return;
-    }
-
-    this.populationText.setText(
-      `Population: ${population.used}/${population.total} (${population.available} free)`,
-    );
-    // Red when nothing is free, so it is clear why a building cannot be placed.
-    this.populationText.setColor(population.available > 0 ? '#ffffff' : '#ff8b8b');
-  }
-
-  private showMessage(message: string): void {
+  private showMessage(message: string, top: number): void {
     this.messageText?.destroy();
 
-    this.messageText = this.scene.add.text(this.scene.scale.width / 2, 20, message, {
+    this.messageText = this.scene.add.text(this.scene.scale.width / 2, top, message, {
       fontSize: '16px',
-      color: '#ffffff',
+      fontFamily: 'Times New Roman, Times, serif',
+      color: '#fff1c9',
       backgroundColor: '#7a2630',
       padding: { x: 10, y: 6 },
     }).setOrigin(0.5, 0);

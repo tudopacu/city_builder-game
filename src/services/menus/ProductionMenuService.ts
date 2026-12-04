@@ -3,18 +3,17 @@ import { GameMap } from '../../models/GameMap';
 import { PlayerInventory } from '../../models/PlayerInventory';
 import { BuildingCurrentProduction, PlayerBuilding } from '../../models/PlayerBuilding';
 import { BuildingData, BuildingProduction } from '../../dto/getBuildingsResponse';
-import { HUDLayer } from '../../layers/HUDLayer';
+import { MenuView, menuButton, detail } from './MenuView';
 import { BuildingService } from '../BuildingService';
 import { ItemService } from '../ItemService';
 
 export class ProductionMenuService {
-    private productionMenu: Phaser.GameObjects.GameObject[] = [];
     private productionTimer: Phaser.Time.TimerEvent | null = null;
     private collectingProduction = false;
 
     constructor(
         private scene: Phaser.Scene,
-        private hudLayer: HUDLayer,
+        private view: MenuView,
     ) {
         this.scene.events.on('buildingProductionClicked', (playerBuildingId: number) => {
             void this.showProductionMenu(playerBuildingId);
@@ -22,7 +21,6 @@ export class ProductionMenuService {
     }
 
     private async showProductionMenu(playerBuildingId: number): Promise<void> {
-        this.closeProductionMenu();
 
         const playerBuildings: PlayerBuilding[] = this.scene.registry.get('playerBuildings') || [];
         const buildings: BuildingData[] = this.scene.registry.get('buildings') || [];
@@ -37,123 +35,45 @@ export class ProductionMenuService {
         const building = buildings.find(candidate => candidate.id === buildingId);
         const productions = building?.productions || [];
 
-        const panelX = 50;
-        const panelY = 80;
-        const panelWidth = 500;
-        const headerHeight = 44;
-        const rowHeight = 58;
-        const rowSpacing = 8;
-        const padding = 12;
-        const contentRows = productions.length > 0 ? productions.length : 1;
-        const singleRowHeight = productions.length > 0 ? rowHeight : 36;
-        const panelHeight = headerHeight + contentRows * (singleRowHeight + rowSpacing) + padding;
-
-        const panelBg = this.scene.add.rectangle(panelX, panelY, panelWidth, panelHeight, 0x1a1a2e, 0.97)
-            .setOrigin(0, 0).setInteractive();
-        this.productionMenu.push(panelBg);
-
-        const title = this.scene.add.text(panelX + padding, panelY + padding, 'Building Production', {
-            fontSize: '18px', color: '#ffffff', fontStyle: 'bold',
-        });
-        this.productionMenu.push(title);
-
-        const closeBtn = this.scene.add.text(panelX + panelWidth - padding - 16, panelY + padding, '✕', {
-            fontSize: '16px', color: '#ff6666',
-        }).setInteractive({ useHandCursor: true }).on('pointerdown', () => this.closeProductionMenu());
-        this.productionMenu.push(closeBtn);
-
-        const divider = this.scene.add.rectangle(panelX, panelY + headerHeight - 2, panelWidth, 2, 0x444466)
-            .setOrigin(0, 0);
-        this.productionMenu.push(divider);
-
-        if (productions.length === 0) {
-            const empty = this.scene.add.text(panelX + padding, panelY + headerHeight + padding, 'No productions available.', {
-                fontSize: '14px', color: '#aaaacc',
+        const body = this.view.open('Building Production');
+        if (!productions.length) detail(body, 'No productions available.');
+        for (const production of productions) {
+            const row = menuButton(`${production.item_name} × ${production.quantity}`, async () => {
+                row.disabled = true;
+                try {
+                    const started = await this.startProduction(production, playerBuildingId);
+                    if (started && body.isConnected) this.view.close();
+                } finally {
+                    row.disabled = false;
+                }
             });
-            this.productionMenu.push(empty);
+            row.classList.add('village-choice');
+            detail(row, `Production time: ${production.production_time_seconds}s`, 'choice-detail');
+            body.append(row);
         }
-
-        productions.forEach((production, index) => this.addProductionRow(
-            production,
-            panelX,
-            panelY + headerHeight + index * (rowHeight + rowSpacing) + rowSpacing,
-            panelWidth,
-            rowHeight,
-            padding,
-            playerBuildingId,
-        ));
-
-        this.hudLayer.getLayer().add(this.productionMenu);
     }
 
     private showCurrentProduction(production: BuildingCurrentProduction, playerBuildingId: number): void {
-        const panelX = 50;
-        const panelY = 80;
-        const panelWidth = 500;
-        const panelHeight = 190;
-        const padding = 12;
+        const body = this.view.open('Current Production', () => {
+            this.productionTimer?.remove(false);
+            this.productionTimer = null;
+        });
         const done = production.status.toLowerCase() === 'done';
         const missingSpace = done ? this.getMissingStorageSpace(production) : 0;
         const insufficientSpace = missingSpace > 0;
 
-        const panelBg = this.scene.add.rectangle(panelX, panelY, panelWidth, panelHeight,
-            insufficientSpace ? 0x321f2a : 0x1a1a2e, 0.97)
-            .setOrigin(0, 0);
-        this.productionMenu.push(panelBg);
-
-        const title = this.scene.add.text(panelX + padding, panelY + padding, 'Current Production', {
-            fontSize: '18px', color: insufficientSpace ? '#ff8b8b' : '#ffffff', fontStyle: 'bold',
-        });
-        this.productionMenu.push(title);
-
-        const closeBtn = this.scene.add.text(panelX + panelWidth - padding - 16, panelY + padding, '✕', {
-            fontSize: '16px', color: '#ff6666',
-        }).setInteractive({ useHandCursor: true }).on('pointerdown', () => this.closeProductionMenu());
-        this.productionMenu.push(closeBtn);
-
-        const divider = this.scene.add.rectangle(panelX, panelY + 44, panelWidth, 2, 0x444466).setOrigin(0, 0);
-        this.productionMenu.push(divider);
-
-        const infoBg = this.scene.add.rectangle(panelX + padding, panelY + 56, panelWidth - padding * 2, 76,
-            insufficientSpace ? 0x7a2630 : 0x2a2a4a)
-            .setOrigin(0, 0);
-        if (done && !insufficientSpace) {
-            infoBg.setInteractive({ useHandCursor: true })
-                .on('pointerover', () => infoBg.setFillStyle(0x3a3a6a))
-                .on('pointerout', () => infoBg.setFillStyle(0x2a2a4a))
-                .on('pointerdown', () => void this.collectProduction(production, playerBuildingId));
-        }
-        this.productionMenu.push(infoBg);
-
-        const info = this.scene.add.text(
-            panelX + padding,
-            panelY + 62,
-            `${this.getItemName(production)} × ${this.getQuantity(production)}\nStatus: ${production.status}`,
-            { fontSize: '15px', color: insufficientSpace ? '#ffb3b3' : '#ffffff', lineSpacing: 8 },
-        );
-        this.productionMenu.push(info);
-
+        detail(body, `${this.getItemName(production)} × ${this.getQuantity(production)}`);
+        detail(body, `Status: ${production.status}`, 'choice-detail');
         if (done) {
-            const message = insufficientSpace
-                ? `Not enough space in the storage.\nMissing ${missingSpace} ${missingSpace === 1 ? 'unit' : 'units'} of space.`
-                : 'Click to collect';
-            const collect = this.scene.add.text(panelX + padding, panelY + 138, message, {
-                fontSize: '14px', color: insufficientSpace ? '#ff8b8b' : '#66dd88', fontStyle: 'bold',
-                lineSpacing: 4,
-            });
-            if (!insufficientSpace) {
-                collect.setInteractive({ useHandCursor: true });
-                collect.on('pointerdown', () => void this.collectProduction(production, playerBuildingId));
+            if (insufficientSpace) {
+                detail(body, `Not enough space in the storage. Missing ${missingSpace} ${missingSpace === 1 ? 'unit' : 'units'} of space.`, 'shortage');
+            } else {
+                body.append(menuButton('Collect', () => void this.collectProduction(production, playerBuildingId, body), true));
             }
-            this.productionMenu.push(collect);
             return;
         }
 
-        const timer = this.scene.add.text(panelX + padding, panelY + 138, '', {
-            fontSize: '14px', color: '#cccccc',
-        });
-        this.productionMenu.push(timer);
-
+        const timer = detail(body, '', 'choice-detail');
         let timeLeft = this.getTimeLeftSeconds(production);
         if (timeLeft <= 0) {
             this.markProductionDone(production, playerBuildingId);
@@ -161,7 +81,7 @@ export class ProductionMenuService {
         }
 
         const updateTimer = (): void => {
-            timer.setText(`Time left: ${this.formatTime(timeLeft)}`);
+            timer.textContent = `Time left: ${this.formatTime(timeLeft)}`;
         };
         updateTimer();
         this.productionTimer = this.scene.time.addEvent({
@@ -191,64 +111,38 @@ export class ProductionMenuService {
         ));
         this.scene.events.emit('productionUpdated', playerBuildingId);
 
-        this.closeProductionMenu();
         this.showCurrentProduction(completedProduction, playerBuildingId);
     }
 
-    private addProductionRow(
-        production: BuildingProduction,
-        panelX: number,
-        rowY: number,
-        panelWidth: number,
-        rowHeight: number,
-        padding: number,
-        playerBuildingId: number,
-    ): void {
-        const rowBg = this.scene.add.rectangle(panelX + padding, rowY, panelWidth - padding * 2, rowHeight, 0x2a2a4a)
-            .setOrigin(0, 0).setInteractive({ useHandCursor: true });
-        rowBg.on('pointerover', () => rowBg.setFillStyle(0x3a3a6a));
-        rowBg.on('pointerout', () => rowBg.setFillStyle(0x2a2a4a));
-        rowBg.on('pointerdown', async () => {
-            const productionId = this.getProductionId(production);
-            if (productionId === undefined) {
-                console.error('Production is missing its ID:', production);
-                return;
-            }
+    private async startProduction(production: BuildingProduction, playerBuildingId: number): Promise<boolean> {
+        const productionId = this.getProductionId(production);
+        if (productionId === undefined) {
+            console.error('Production is missing its ID:', production);
+            return false;
+        }
 
-            const currentProduction = await BuildingService.startProduction(
-                playerBuildingId,
-                productionId,
-            );
-            if (currentProduction) {
-                const playerBuildings: PlayerBuilding[] = this.scene.registry.get('playerBuildings') || [];
-                this.scene.registry.set('playerBuildings', playerBuildings.map(playerBuilding =>
-                    playerBuilding.id === playerBuildingId
-                        ? { ...playerBuilding, building_current_production: currentProduction }
-                        : playerBuilding,
-                ));
-                this.scene.events.emit('productionUpdated', playerBuildingId);
-                this.closeProductionMenu();
-            }
-        });
-        this.productionMenu.push(rowBg);
-
-        const item = this.scene.add.text(panelX + padding * 2, rowY + 8, `${production.item_name} × ${production.quantity}`, {
-            fontSize: '15px', color: '#ffffff', fontStyle: 'bold',
-        });
-        this.productionMenu.push(item);
-
-        const time = this.scene.add.text(panelX + padding * 2, rowY + 32, `Production time: ${production.production_time_seconds}s`, {
-            fontSize: '11px', color: '#cccccc',
-        });
-        this.productionMenu.push(time);
+        const currentProduction = await BuildingService.startProduction(
+            playerBuildingId,
+            productionId,
+        );
+        if (currentProduction) {
+            const playerBuildings: PlayerBuilding[] = this.scene.registry.get('playerBuildings') || [];
+            this.scene.registry.set('playerBuildings', playerBuildings.map(playerBuilding =>
+                playerBuilding.id === playerBuildingId
+                    ? { ...playerBuilding, building_current_production: currentProduction }
+                    : playerBuilding,
+            ));
+            this.scene.events.emit('productionUpdated', playerBuildingId);
+            return true;
+        }
+        return false;
     }
 
-    private async collectProduction(production: BuildingCurrentProduction, playerBuildingId: number): Promise<void> {
+    private async collectProduction(production: BuildingCurrentProduction, playerBuildingId: number, body: HTMLElement): Promise<void> {
         if (this.collectingProduction || production.status.toLowerCase() !== 'done') {
             return;
         }
         if (this.getMissingStorageSpace(production) > 0) {
-            this.closeProductionMenu();
             this.showCurrentProduction(production, playerBuildingId);
             return;
         }
@@ -272,7 +166,7 @@ export class ProductionMenuService {
                         : playerBuilding,
                 ));
                 this.scene.events.emit('productionCollected', playerBuildingId);
-                this.closeProductionMenu();
+                if (body.isConnected) this.view.close();
             }
         } finally {
             this.collectingProduction = false;
@@ -292,13 +186,6 @@ export class ProductionMenuService {
             ?? production.buildingProductionId
             ?? production.building_production?.id
             ?? production.production?.id;
-    }
-
-    private closeProductionMenu(): void {
-        this.productionTimer?.remove(false);
-        this.productionTimer = null;
-        this.productionMenu.forEach(object => object.destroy());
-        this.productionMenu = [];
     }
 
     private getTimeLeftSeconds(production: BuildingCurrentProduction): number {

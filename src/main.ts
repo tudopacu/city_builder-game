@@ -1,7 +1,13 @@
 import Phaser from 'phaser';
 import { GameScene } from './scenes/GameScene';
 import { GameConfig } from './types';
-import {Player} from "./models/Player";
+import { Player } from './models/Player';
+import { MapService } from './services/MapService';
+import { mountAtlas } from './atlas/atlas';
+
+declare const __webpack_public_path__: string;
+
+let closeAtlas: (() => void) | undefined;
 
 /**
  * Initialize and start the city builder game
@@ -9,7 +15,23 @@ import {Player} from "./models/Player";
  */
 export function startGame(config: GameConfig): Phaser.Game {
 
-  const gameScene = new GameScene(config.player);
+  // Embedded games load the same controls stylesheet beside the game bundle.
+  if (!document.getElementById('portal-controls')) {
+    const stylesheet = document.createElement('link');
+    stylesheet.id = 'portal-controls';
+    stylesheet.rel = 'stylesheet';
+    stylesheet.href = __webpack_public_path__ + 'assets/portal/controls.css';
+    document.head.append(stylesheet);
+  }
+  const atlas = document.getElementById('atlas');
+  if (atlas) {
+    closeAtlas?.();
+    atlas.hidden = true;
+    document.getElementById('game-container')!.hidden = false;
+    document.body.classList.add('playing');
+    window.addEventListener('hashchange', () => location.reload(), { once: true });
+  }
+  const gameScene = new GameScene(config.player, config.map);
 
   const phaserConfig: Phaser.Types.Core.GameConfig = {
     type: Phaser.AUTO,
@@ -43,19 +65,14 @@ declare global {
   }
 }
 
-(async () => {
-  let player: Player;
-
-  try {
-    player = await Player.getPlayer();
-  } catch (error) {
-    console.warn('Failed to fetch player from backend, using demo player:', error);
-    //todo: remove fallback
-    // Fallback to demo player for development
-    player = new Player(123, 'DemoPlayer');
-  }
-
-  window.startCityBuilderGame = startGame;
-
-  startGame({ player });
-})();
+window.startCityBuilderGame = startGame;
+const atlas = document.getElementById('atlas');
+if (atlas) {
+  closeAtlas = mountAtlas(atlas, async (village, signal) => {
+    const [player, map] = await Promise.all([Player.getPlayer(), MapService.getMap(village.id, signal)]);
+    if (!signal.aborted) {
+      document.title = map.name + ' | Rise of Epochs';
+      startGame({ player, map });
+    }
+  });
+}

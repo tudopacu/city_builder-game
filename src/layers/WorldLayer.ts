@@ -22,6 +22,7 @@ export class WorldLayer {
 
   constructor(
       private scene: Phaser.Scene,
+      private readonly selectedMap?: GameMap,
   ) {}
 
   public getLayer(): Layer {
@@ -44,33 +45,28 @@ export class WorldLayer {
     await this.loadItems();
 
     //load player data
-    await this.loadRoads();
-    await this.loadPlayerBuildings(1);
-
-    await this.loadMap();
-    const map: GameMap = this.scene.registry.get("map");
+    const map = this.selectedMap ?? await this.loadFirstMap();
+    await this.loadRoads(map.id);
+    await this.loadPlayerBuildings(map.id);
+    this.enrichMap(map);
     await this.loadPlayerInventories(map.id);
     await PopulationService.refresh(this.scene, map.id);
 
     //loading assets
     this.imagePreloadingService?.loadMap();
-    this.imagePreloadingService?.load();
 
     //render game
     this.scene.load.once('complete', () => {
       this.mapRenderer?.renderMap();
       this.buildingRenderer?.renderPlayerBuildings();
     });
+    this.imagePreloadingService?.load();
   }
 
-  private async loadMap(): Promise<void> {
-    const map: GameMap | undefined = await MapService.getMap();
-
-    if (!map) {
-      throw new Error("Map data is undefined");
-    }
-
-    this.enrichMap(map);
+  private async loadFirstMap(): Promise<GameMap> {
+    const first = await MapService.getFirstMap();
+    if (!first) throw new Error("No village map is available.");
+    return MapService.getMap(first.id);
   }
 
   private async loadBuildings(): Promise<void> {
@@ -89,8 +85,8 @@ export class WorldLayer {
     this.scene.registry.set("playerBuildings",  await BuildingService.getPlayerBuildings(mapId));
   }
 
-  private async loadRoads(): Promise<void> {
-    this.scene.registry.set("roads", await RoadService.getRoads(1));
+  private async loadRoads(mapId: number): Promise<void> {
+    this.scene.registry.set("roads", await RoadService.getRoads(mapId));
   }
 
   private enrichMap(map: GameMap) {

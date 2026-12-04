@@ -12,25 +12,30 @@
         }
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>City Builder Game</title>
-    <style>
-        body {
-            margin: 0;
-            padding: 0;
-            background-color: #000;
-            overflow: hidden;
-            font-family: Arial, sans-serif;
-        }
-        #game-container {
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            width: 100vw;
-            height: 100vh;
-        }
-    </style>
+    <link id="portal-controls" rel="stylesheet" href="assets/portal/controls.css">
+    <title>World atlas | Rise of Epochs</title>
+    <link rel="stylesheet" href="assets/atlas/atlas.css">
 </head>
 <body>
-    <div id="game-container"></div>
+    <main id="atlas">
+        <header class="masthead">
+            <a href="#atlas" aria-label="Rise of Epochs world atlas"><img src="assets/atlas/wordmark.png" alt="Rise of Epochs"></a>
+            <nav aria-label="Atlas path"><a class="portal-nav" href="#atlas">World</a></nav>
+        </header>
+        <section class="atlas-panel" aria-labelledby="atlas-heading">
+            <div class="plate-heading">
+                <h1 id="atlas-heading" tabindex="-1">World atlas</h1>
+                <span class="compass" aria-hidden="true">N</span>
+            </div>
+            <div class="atlas-content">
+                <div class="map-frame">
+                    <div class="atlas-plate" aria-label="Interactive map"></div>
+                </div>
+                <aside class="atlas-index" aria-label="Map index"><p role="status">Loading atlas…</p></aside>
+            </div>
+            <footer class="atlas-footer"><span>Historical regions are approximate and span several eras.</span><span>Cartography · <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener noreferrer">Natural Earth</a></span></footer>
+        </section>
+    </main>
+    <div id="game-container" hidden></div>
 </body>
 </html>

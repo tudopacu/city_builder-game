@@ -11,6 +11,22 @@ An isometric city builder game built with Phaser 3 and TypeScript.
 - **TypeScript**: Fully typed codebase for better developer experience
 - **Modular Architecture**: Clean separation of concerns with services, scenes, and types
 
+## World atlas
+
+The game opens on a world map. Choose a continent and then a historic region using
+the map or its index. The region shows villages returned by the authenticated
+`GET /maps/atlas` endpoint whose coordinates fall inside its outline. In CMS →
+Maps, set both coordinates to place a village or clear both to hide it. The
+optional marker icon is a CDN asset path. Selecting a village opens its map.
+The World Map button opens the world atlas.
+
+The atlas ships with the game and uses [Natural Earth map units](https://www.naturalearthdata.com/downloads/50m-cultural-vectors/50m-admin-0-details/),
+[rivers](https://www.naturalearthdata.com/downloads/50m-physical-vectors/50m-rivers-lake-centerlines/)
+and [Natural Earth II relief](https://www.naturalearthdata.com/downloads/50m-raster-data/50m-natural-earth-2/).
+The regions are approximate game areas spanning different periods. The migration initially places the map with the lowest ID
+near the [archaeological site of Meroë](https://whc.unesco.org/en/list/1336/).
+To rebuild the geographic assets, see `tools/build_atlas.py` and `tools/atlas-regions.json`.
+
 ## Project Structure
 
 ```
@@ -137,13 +153,8 @@ Returns isometric map data with the following structure:
 
 ### Development Mode
 
-In development mode, the game auto-starts with demo player configuration for testing:
-
-```typescript
-{
-  player: { id: 123, username: 'DemoPlayer' }
-}
-```
+Open the game dev server to browse the atlas. Sign in through the portal to use
+the protected map endpoints and enter a settlement.
 
 ## Technical Details
 

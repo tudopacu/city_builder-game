@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { GameMap } from "../models/GameMap";
 import { Player } from "../models/Player";
 import { WorldLayer } from '../layers/WorldLayer';
 import { HUDLayer } from '../layers/HUDLayer';
@@ -16,14 +17,14 @@ export class GameScene extends Phaser.Scene {
   private hudCamera!: Camera;
   public playerBuildingsService: PlayerBuildingsService;
 
-  constructor(player: Player) {
+  constructor(player: Player, private readonly selectedMap?: GameMap) {
     super({ key: 'GameScene' });
     this.player = player;
     this.playerBuildingsService = null as unknown as PlayerBuildingsService;
   }
 
   preload() {
-    this.worldLayer = new WorldLayer(this);
+    this.worldLayer = new WorldLayer(this, this.selectedMap);
     this.worldLayer.preload();
   }
 

@@ -1,4 +1,4 @@
-export const TILE_SET_KEY = "map_1";
+export const mapTextureKey = (mapId: number): string => `map_${mapId}`;
 const CROP_W = 64;
 const CROP_H = 64;
 

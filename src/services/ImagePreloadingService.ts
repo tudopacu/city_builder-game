@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { mapTextureKey } from "../constants/constants";
+import { GameMap } from "../models/GameMap";
 import {CONFIG} from "../configuration";
 
 const TILE_WIDTH = 64;
@@ -31,21 +33,18 @@ export class ImagePreloadingService {
   }
 
   public loadMap(): void {
-    const map = this.scene.registry.get('map') || [];
+    const map: GameMap = this.scene.registry.get('map');
+    const image = map.image_url || '/images/maps/grass_water_and_rocks.png';
 
-    this.scene.load.spritesheet(`map_${map.id}`, CONFIG.cdnUrl + map.image_url, {
+    this.scene.load.spritesheet(mapTextureKey(map.id), CONFIG.cdnUrl + image, {
       frameWidth: TILE_WIDTH,
       frameHeight: TILE_HEIGHT,
     });
   }
 
-  private parseAssets(data: any[], type: string): { type: string; id: number; image_url: string }[] {
-    return data
-      .filter(item => item.id && item.image_url)
-      .map(item => ({
-        type,
-        id: item.id,
-        image_url: item.image_url,
-      }));
+  private parseAssets(data: { id: number; image_url?: string | null }[], type: string): { type: string; id: number; image_url: string }[] {
+    return data.flatMap(item => item.id && item.image_url
+      ? [{ type, id: item.id, image_url: item.image_url }]
+      : []);
   }
 }
