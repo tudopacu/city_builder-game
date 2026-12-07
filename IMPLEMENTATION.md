@@ -17,7 +17,7 @@ This document summarizes the implementation of the city builder game built with 
 - Exports `startGame()` function to initialize the game
 - Accepts `GameConfig` with player info
 - Creates Phaser game instance with custom scene
-- Opens the world atlas and starts Phaser when the player enters a village
+- Opens the World Map and starts Phaser when the player enters a village
 
 ### Game API requests
 - Handles backend communication with cookie-based authentication

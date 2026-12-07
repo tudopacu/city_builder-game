@@ -13,25 +13,33 @@
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link id="portal-controls" rel="stylesheet" href="assets/portal/controls.css">
-    <title>World atlas | Rise of Epochs</title>
+    <title>World Map | Rise of Epochs</title>
     <link rel="stylesheet" href="assets/atlas/atlas.css">
 </head>
 <body>
-    <main id="atlas">
+    <main id="map-loading" aria-labelledby="map-loading-title">
+        <div class="map-loading-card">
+            <h1 id="map-loading-title">Loading World Map</h1>
+            <progress aria-labelledby="map-loading-title"></progress>
+            <p role="status"></p>
+            <button type="button" class="portal-action" hidden>Try again</button>
+        </div>
+    </main>
+    <main id="atlas" hidden>
         <header class="masthead">
-            <a href="#atlas" aria-label="Rise of Epochs world atlas"><img src="assets/atlas/wordmark.png" alt="Rise of Epochs"></a>
-            <nav aria-label="Atlas path"><a class="portal-nav" href="#atlas">World</a></nav>
+            <a href="#atlas" aria-label="Rise of Epochs world map"><img src="assets/atlas/wordmark.png" alt="Rise of Epochs"></a>
+            <nav aria-label="World Map path"><a class="portal-nav" href="#atlas">World</a></nav>
         </header>
         <section class="atlas-panel" aria-labelledby="atlas-heading">
             <div class="plate-heading">
-                <h1 id="atlas-heading" tabindex="-1">World atlas</h1>
+                <h1 id="atlas-heading" tabindex="-1">World Map</h1>
                 <span class="compass" aria-hidden="true">N</span>
             </div>
             <div class="atlas-content">
                 <div class="map-frame">
                     <div class="atlas-plate" aria-label="Interactive map"></div>
                 </div>
-                <aside class="atlas-index" aria-label="Map index"><p role="status">Loading atlas…</p></aside>
+                <aside class="atlas-index" aria-label="Map index"></aside>
             </div>
             <footer class="atlas-footer"><span>Historical regions are approximate and span several eras.</span><span>Cartography · <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener noreferrer">Natural Earth</a></span></footer>
         </section>

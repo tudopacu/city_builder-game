@@ -1,6 +1,7 @@
 import { MapSummary } from '../models/GameMap';
-import { MapService } from '../services/MapService';
+import { ContinentAccess, MapService } from '../services/MapService';
 import { Area, atlasLink, drawChart, Geography } from './chart';
+import { loadWorldMap } from './loadWorldMap';
 import { CONFIG } from '../configuration';
 
 function element<K extends keyof HTMLElementTagNameMap>(tag: K, text = '', className = '') {
@@ -30,25 +31,34 @@ export function mountAtlas(root: HTMLElement, enterVillage: EnterVillage) {
   const crumb = root.querySelector('nav')!;
   const plate = root.querySelector<HTMLElement>('.atlas-plate')!;
   const index = root.querySelector<HTMLElement>('.atlas-index')!;
+  const loading = document.querySelector<HTMLElement>('#map-loading')!;
+  const progress = loading.querySelector('progress')!;
+  const retry = loading.querySelector('button')!;
+  const startup = new AbortController();
   let data: Geography;
   let current: AbortController;
+  let access: Map<string, ContinentAccess>;
+  function unlocked(id: string) {
+    return id === 'africa' || access.get(id)?.unlocked === true;
+  }
 
-  function render() {
+  async function render() {
     current?.abort();
     current = new AbortController();
     const { signal } = current;
     const [, continentId, regionId] = location.hash.split('/');
-    const continent = data.continents.find(item => item.id === continentId);
+    const continent = data.continents.find(item => item.id === continentId && unlocked(item.id));
+    if (continentId && !continent) history.replaceState(null, '', atlasLink());
     const region = continent?.regions.find(item => item.id === regionId);
     const active = region ?? continent;
-    heading.textContent = active?.name ?? 'World atlas';
+    heading.textContent = active?.name ?? 'World Map';
     document.title = heading.textContent + ' | Rise of Epochs';
     crumb.replaceChildren(link('World', atlasLink()));
     if (continent) crumb.append(link(continent.name, atlasLink(continent)));
     if (region) crumb.append(link(region.name, atlasLink(continent, region)));
     crumb.lastElementChild?.setAttribute('aria-current', 'page');
 
-    const chart = drawChart(data, continent, region);
+    const chart = drawChart(data, unlocked, continent, region);
     plate.replaceChildren(chart.element);
     index.replaceChildren(element('h2', region ? 'Villages' : continent ? 'Historic regions' : 'Continents'));
     if (!region) {
@@ -56,6 +66,14 @@ export function mountAtlas(root: HTMLElement, enterVillage: EnterVillage) {
       const choices: Area[] = continent?.regions ?? data.continents;
       choices.forEach((place, i) => {
         const row = element('li');
+        if (!continent && !unlocked(place.id)) {
+          const locked = element('div', place.name, 'fogged-entry');
+          const age = access.get(place.id)?.required_age;
+          locked.append(element('small', age ? 'Unlocks at ' + age : 'Locked'));
+          row.append(locked);
+          list.append(row);
+          return;
+        }
         const target = continent ? atlasLink(continent, place) : atlasLink(data.continents[i]);
         const anchor = link('', target);
         const numeral = element('span', String(i + 1).padStart(2, '0'), 'place-number');
@@ -67,7 +85,7 @@ export function mountAtlas(root: HTMLElement, enterVillage: EnterVillage) {
       });
       index.append(list);
     } else {
-      void loadVillages();
+      await loadVillages();
     }
 
     async function loadVillages() {
@@ -77,6 +95,7 @@ export function mountAtlas(root: HTMLElement, enterVillage: EnterVillage) {
       try {
         const villages = await MapService.getAtlasMarkers(signal);
         if (signal.aborted) return;
+        const icons: Promise<void>[] = [];
         let found = false;
         let opening = false;
         for (const village of villages) {
@@ -105,12 +124,17 @@ export function mountAtlas(root: HTMLElement, enterVillage: EnterVillage) {
             ? (CONFIG.cdnUrl ?? '') + village.icon_url
             : 'assets/atlas/village.png';
           icon.alt = '';
+          if (root.hidden && village.icon_url) {
+            icons.push(icon.decode().catch(() => { icon.src = 'assets/atlas/village.png'; }));
+          }
           marker.append(icon, element('span', village.name, 'portal-nav'));
           marker.setAttribute('aria-label', 'Enter ' + village.name);
           if (position.x >= 0 && position.x <= 1000 && position.y >= 0 && position.y <= 520) plate.append(marker);
           const entry = button(village.name, launch, 'village-entry portal-action');
           index.append(entry, element('p', `${village.atlas_latitude.toFixed(2)}, ${village.atlas_longitude.toFixed(2)}`, 'village-location'));
         }
+        await Promise.all(icons);
+        if (signal.aborted) return;
         if (found) status.remove();
         else status.textContent = 'No villages are available in this region.';
       } catch (error) {
@@ -127,16 +151,37 @@ export function mountAtlas(root: HTMLElement, enterVillage: EnterVillage) {
 
   async function load() {
     try {
-      const response = await fetch('assets/atlas/geography.json');
-      if (!response.ok) throw new Error('Atlas unavailable');
-      data = await response.json() as Geography;
-      render();
+      [data, access] = await Promise.all([
+        loadWorldMap(progress, startup.signal),
+        MapService.getContinentAccess(startup.signal),
+      ]);
+      // A bookmark or a hash change during startup can select a region.
+      let renderedHash: string;
+      do {
+        if (startup.signal.aborted) return;
+        renderedHash = location.hash;
+        await render();
+      } while (renderedHash !== location.hash);
+      if (startup.signal.aborted) return;
+      progress.value = progress.max;
+      loading.hidden = true;
+      root.hidden = false;
+      heading.focus({preventScroll: true});
     } catch {
-      index.replaceChildren(element('p', 'The atlas could not be loaded.', 'atlas-status'),
-        button('Try again', () => { void load(); }, 'atlas-retry portal-action'));
+      if (startup.signal.aborted) return;
+      startup.abort();
+      progress.hidden = true;
+      loading.querySelector('[role="status"]')!.textContent = 'The World Map could not be loaded.';
+      retry.hidden = false;
+      retry.onclick = () => location.reload();
     }
   }
   window.addEventListener('hashchange', navigate);
   void load();
-  return () => { current?.abort(); window.removeEventListener('hashchange', navigate); };
+  return () => {
+    startup.abort();
+    current?.abort();
+    loading.hidden = true;
+    window.removeEventListener('hashchange', navigate);
+  };
 }

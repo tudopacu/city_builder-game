@@ -21,7 +21,7 @@ export const atlasLink = (continent?: Continent, region?: Area) =>
 interface Position { x: number; y: number }
 export interface Chart { element: SVGSVGElement; project: (longitude: number, latitude: number) => Position | undefined }
 
-export function drawChart(data: Geography, continent?: Continent, region?: Area): Chart {
+export function drawChart(data: Geography, unlocked: (id: string) => boolean, continent?: Continent, region?: Area): Chart {
   // Test membership against the same geographic outline the atlas draws.
   const outline = region && new Path2D(region.path);
   const context = outline && document.createElement('canvas').getContext('2d');
@@ -46,7 +46,9 @@ export function drawChart(data: Geography, continent?: Continent, region?: Area)
     x: -width / 2, y: -height / 2, width, height, viewBox: `0 0 ${width} ${height}` });
   relief.append(svg('image', { href: polar ? 'assets/atlas/polar.webp' : 'assets/atlas/relief.webp',
     width, height, preserveAspectRatio: 'none' }));
-  defs.append(relief);
+  const fog = svg('pattern', { id: 'mist', patternUnits: 'userSpaceOnUse', width: 30, height: 30 });
+  fog.append(svg('image', { href: 'assets/atlas/mist.svg', width: 30, height: 30 }));
+  defs.append(relief, fog);
   chart.append(defs);
   const geography = svg('g', { transform: `translate(${tx} ${ty}) scale(${scale})` });
   chart.append(geography);
@@ -75,9 +77,14 @@ export function drawChart(data: Geography, continent?: Continent, region?: Area)
   for (const shift of polar ? [0] : [-360, 0, 360]) {
     const layer = svg('g', { transform: `translate(${shift} 0)` });
     geography.append(layer);
+    const fogLayer = svg('g');
     for (const land of polar ? [data.antarctica] : data.continents) {
       // The Pacific wraps across the edge of the printed world plate.
       if (land.view[2] + shift < -tx / scale - 30 || land.view[0] + shift > (1000 - tx) / scale + 30) continue;
+      if (!unlocked(land.id)) {
+        paint(land, fogLayer, 'fogged-land');
+        continue;
+      }
       paint(land, layer, continent && land !== continent ? 'land context' : 'land',
         !continent ? atlasLink(land) : undefined);
       if (land === continent) {
@@ -87,6 +94,7 @@ export function drawChart(data: Geography, continent?: Continent, region?: Area)
       }
     }
     if (continent && !polar) layer.append(svg('path', { d: data.rivers, class: 'waterways' }));
+    layer.append(fogLayer);
   }
 
   function caption(text: string, location: Position, style: string) {
@@ -104,6 +112,10 @@ export function drawChart(data: Geography, continent?: Continent, region?: Area)
     const places = continent?.regions ?? data.continents;
     places.forEach((item, index) => {
       const pos = point(item.label);
+      if (!continent && !unlocked(item.id)) {
+        chart.append(caption(item.name, pos, 'land-label fogged-label'));
+        return;
+      }
       const href = continent ? atlasLink(continent, item) : atlasLink(data.continents[index]);
       const link = svg('a', { href, tabindex: -1, 'aria-label': item.name });
       if (continent) {

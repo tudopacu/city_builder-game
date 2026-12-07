@@ -3,6 +3,12 @@ import { CONFIG } from '../configuration';
 import Phaser from "phaser";
 import {Tile} from "../models/Tile";
 
+export interface ContinentAccess {
+    continent: string;
+    required_age: string;
+    unlocked: boolean;
+}
+
 export class MapService {
 
     constructor(
@@ -21,6 +27,15 @@ export class MapService {
         ) {
             this.scene.events.emit('buildingClicked', tile.player_building_id);
         }
+    }
+
+    static async getContinentAccess(signal: AbortSignal): Promise<Map<string, ContinentAccess>> {
+        const response = await fetch(`${CONFIG.backendUrl}/maps/continents`, { credentials: 'include', signal });
+        // The world overview is also visible before signing in.
+        if (response.status === 401) return new Map();
+        if (!response.ok) throw new Error('Continent unlocks could not be loaded.');
+        const data: { continents: ContinentAccess[] } = await response.json();
+        return new Map(data.continents.map(rule => [rule.continent, rule]));
     }
 
     static async getAtlasMarkers(signal: AbortSignal): Promise<AtlasMarker[]> {

@@ -11,14 +11,14 @@ An isometric city builder game built with Phaser 3 and TypeScript.
 - **TypeScript**: Fully typed codebase for better developer experience
 - **Modular Architecture**: Clean separation of concerns with services, scenes, and types
 
-## World atlas
+## World Map
 
 The game opens on a world map. Choose a continent and then a historic region using
 the map or its index. The region shows villages returned by the authenticated
 `GET /maps/atlas` endpoint whose coordinates fall inside its outline. In CMS →
 Maps, set both coordinates to place a village or clear both to hide it. The
 optional marker icon is a CDN asset path. Selecting a village opens its map.
-The World Map button opens the world atlas.
+The World Map button opens the World Map.
 
 The atlas ships with the game and uses [Natural Earth map units](https://www.naturalearthdata.com/downloads/50m-cultural-vectors/50m-admin-0-details/),
 [rivers](https://www.naturalearthdata.com/downloads/50m-physical-vectors/50m-rivers-lake-centerlines/)
