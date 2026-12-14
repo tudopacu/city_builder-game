@@ -2,12 +2,12 @@ import Phaser from 'phaser';
 import { BuildingCurrentProduction } from '../../models/PlayerBuilding';
 import { BuildingProductionItem } from '../../net/protocol';
 import { MenuView, menuButton, detail } from './MenuView';
-import { BuildingService } from '../BuildingService';
-import { ItemService } from '../ItemService';
 import { missingCapacity } from '../../domain/storage';
 import { isReady, secondsLeft } from '../../domain/production';
 import { villageStore } from '../../application/villageStore';
 import {villageEvents} from "../../application/villageEvents";
+import { villageContext } from '../../application/villageContext';
+import { collectProduction, startProduction } from '../../application/production';
 
 export class ProductionMenuService {
     private productionTimer: Phaser.Time.TimerEvent | null = null;
@@ -96,52 +96,28 @@ export class ProductionMenuService {
     }
 
     private async startProduction(production: BuildingProductionItem, playerBuildingId: number): Promise<boolean> {
-        const currentProduction = await BuildingService.startProduction(
-            playerBuildingId,
-            production.building_production_id,
-        );
-        if (currentProduction) {
-            const playerBuildings = villageStore(this.scene).get('playerBuildings');
-            villageStore(this.scene).set('playerBuildings', playerBuildings.map(playerBuilding =>
-                playerBuilding.id === playerBuildingId
-                    ? { ...playerBuilding, building_current_production: currentProduction }
-                    : playerBuilding,
-            ));
-            villageEvents(this.scene).emit('productionStarted', playerBuildingId);
-            return true;
+        const outcome = await startProduction(villageContext(this.scene), playerBuildingId, production);
+        if (!outcome.ok) {
+            villageEvents(this.scene).emit('messageRequested', outcome.message);
         }
-        return false;
+        return outcome.ok;
     }
 
     private async collectProduction(production: BuildingCurrentProduction, playerBuildingId: number, body: HTMLElement): Promise<void> {
-        if (this.collectingProduction || !isReady(production, Date.now())) {
-            return;
-        }
-        if (this.getMissingStorageSpace(production) > 0) {
-            this.showCurrentProduction(production, playerBuildingId);
+        // Collect is a button: a second click must not send a second request.
+        if (this.collectingProduction) {
             return;
         }
 
         this.collectingProduction = true;
         try {
-            const success = await BuildingService.collectProduction(
-                playerBuildingId,
-                production.building_production_id,
-            );
-            if (success) {
-                const map = villageStore(this.scene).get('map');
-                if (map) {
-                    villageStore(this.scene).set('playerInventories',
-                        await ItemService.getPlayerInventories(map.id));
-                }
-                const playerBuildings = villageStore(this.scene).get('playerBuildings');
-                villageStore(this.scene).set('playerBuildings', playerBuildings.map(playerBuilding =>
-                    playerBuilding.id === playerBuildingId
-                        ? { ...playerBuilding, building_current_production: null }
-                        : playerBuilding,
-                ));
-                villageEvents(this.scene).emit('productionCollected', playerBuildingId);
+            const outcome = await collectProduction(villageContext(this.scene), playerBuildingId, production);
+            if (outcome.ok) {
                 if (body.isConnected) this.view.close();
+            } else {
+                villageEvents(this.scene).emit('messageRequested', outcome.message);
+                // Show the job as it stands now, for example the missing storage space.
+                if (body.isConnected) this.showCurrentProduction(production, playerBuildingId);
             }
         } finally {
             this.collectingProduction = false;

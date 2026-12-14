@@ -57,11 +57,16 @@ describe('BuildingService', () => {
 
     describe('addPlayerBuilding', () => {
         const request = { map_id: 7, building_id: 2, x: 4, y: 5 };
+        const placed = {
+            id: 42,
+            building: { id: 2, name: 'Barn', description: '', width: 2, length: 2, building_category: 'Storage' },
+            level: 1, x: 4, y: 5, building_current_production: null,
+        };
 
-        it('posts the placement and returns the new player building id', async () => {
-            const calls = stubFetch(jsonResponse({ message: 'ok', player_building: { id: 42 } }, 201));
+        it('posts the placement and returns the building as the server stored it', async () => {
+            const calls = stubFetch(jsonResponse({ player_building: placed }, 201));
 
-            expect(await BuildingService.addPlayerBuilding(request)).toEqual({ playerBuildingId: 42 });
+            expect(await BuildingService.addPlayerBuilding(request)).toEqual({ playerBuilding: placed });
             expect(calls[0].url).toBe(`${CONFIG.backendUrl}/game/add_building`);
             expect(calls[0].init?.method).toBe('POST');
             expect(calls[0].init?.credentials).toBe('include');
@@ -72,23 +77,26 @@ describe('BuildingService', () => {
         it('returns the server reason when the placement is refused', async () => {
             stubFetch(jsonResponse({ error: 'Not enough population' }, 400));
             expect(await BuildingService.addPlayerBuilding(request))
-                .toEqual({ playerBuildingId: null, error: 'Not enough population' });
+                .toEqual({ playerBuilding: null, error: 'Not enough population' });
         });
 
-        it('returns no id for 204 No Content or a body without an id', async () => {
+        it('returns no building for 204 No Content or a body without a usable building', async () => {
             stubFetch(emptyResponse(204));
-            expect(await BuildingService.addPlayerBuilding(request)).toEqual({ playerBuildingId: null });
+            expect(await BuildingService.addPlayerBuilding(request)).toEqual({ playerBuilding: null });
 
             stubFetch(jsonResponse({ message: 'ok' }, 201));
-            expect(await BuildingService.addPlayerBuilding(request)).toEqual({ playerBuildingId: null });
+            expect(await BuildingService.addPlayerBuilding(request)).toEqual({ playerBuilding: null });
 
-            stubFetch(jsonResponse({ player_building: { id: 0 } }, 201));
-            expect(await BuildingService.addPlayerBuilding(request)).toEqual({ playerBuildingId: null });
+            stubFetch(jsonResponse({ player_building: { ...placed, id: 0 } }, 201));
+            expect(await BuildingService.addPlayerBuilding(request)).toEqual({ playerBuilding: null });
+
+            stubFetch(jsonResponse({ player_building: { id: 42 } }, 201));
+            expect(await BuildingService.addPlayerBuilding(request)).toEqual({ playerBuilding: null });
         });
 
-        it('returns no id and no reason when the network fails', async () => {
+        it('returns no building and no reason when the network fails', async () => {
             stubFetch(new TypeError('network down'));
-            expect(await BuildingService.addPlayerBuilding(request)).toEqual({ playerBuildingId: null });
+            expect(await BuildingService.addPlayerBuilding(request)).toEqual({ playerBuilding: null });
         });
     });
 

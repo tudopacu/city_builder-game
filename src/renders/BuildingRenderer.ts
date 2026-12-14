@@ -22,6 +22,8 @@ export class BuildingRenderer {
         private scene: Phaser.Scene,
         private layer: Phaser.GameObjects.Layer
     ) {
+        villageEvents(this.scene).on('buildingPlaced', playerBuilding => this.renderBuilding(playerBuilding));
+        villageEvents(this.scene).on('buildingRemoved', id => this.removeBuildingObjects(id));
         villageEvents(this.scene).on('productionCollected', () => this.refreshProductionMarkers());
         villageEvents(this.scene).on('productionStarted', () => this.refreshProductionMarkers());
     }

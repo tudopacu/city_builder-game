@@ -10,8 +10,8 @@ import {
 import { BuildingCurrentProduction, PlayerBuilding } from '../models/PlayerBuilding';
 
 export interface AddBuildingResult {
-    /** The new player building, or null when nothing was placed. */
-    playerBuildingId: number | null;
+    /** The new player building as the server stored it, or null when nothing was placed. */
+    playerBuilding: PlayerBuilding | null;
     /** The backend's reason for refusing, for example not enough population. */
     error?: string;
 }
@@ -44,24 +44,24 @@ export class BuildingService {
             const response = await send('POST', '/game/add_building', { body: request });
 
             if (response.status === 204) {
-                console.error('Add building response must include player_building.id, but received 204 No Content.');
-                return { playerBuildingId: null };
+                console.error('Add building response must include player_building, but received 204 No Content.');
+                return { playerBuilding: null };
             }
 
             const data = await response.json().catch(() => null) as AddPlayerBuildingResponse | null;
-            const createdId = data?.player_building?.id;
-            if (typeof createdId === 'number' && Number.isInteger(createdId) && createdId > 0) {
-                return { playerBuildingId: createdId };
+            const created = data?.player_building;
+            if (created && Number.isInteger(created.id) && created.id > 0 && created.building) {
+                return { playerBuilding: created };
             }
 
-            console.error('Building was created but no backend player building ID was returned.');
-            return { playerBuildingId: null };
+            console.error('Building was created but the backend did not return it.');
+            return { playerBuilding: null };
         } catch (error) {
             if (error instanceof ApiError) {
-                return { playerBuildingId: null, error: error.serverMessage };
+                return { playerBuilding: null, error: error.serverMessage };
             }
             console.error('Error sending building to backend:', error);
-            return { playerBuildingId: null };
+            return { playerBuilding: null };
         }
     }
 
