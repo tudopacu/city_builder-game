@@ -3,7 +3,7 @@ import { GameScene } from './scenes/GameScene';
 import { GameConfig } from './types';
 import { MapService } from './contexts/villageMap/api/MapService';
 import { mountWorldMap } from './contexts/worldMap/ui/worldMap';
-import { PlayerService } from './services/PlayerService';
+import { PlayerService } from './contexts/player/api/PlayerService';
 
 declare const __webpack_public_path__: string;
 

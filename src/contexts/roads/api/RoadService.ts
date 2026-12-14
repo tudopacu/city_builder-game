@@ -1,5 +1,5 @@
-import { getJson } from '../net/http';
-import { GetRoadsResponse, Road } from '../net/protocol';
+import { getJson } from '../../../net/http';
+import { GetRoadsResponse, Road } from '../../../net/protocol';
 
 export class RoadService {
     static async getRoads(mapId: number): Promise<Road[]> {

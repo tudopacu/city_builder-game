@@ -1,5 +1,5 @@
-import { getJson } from '../net/http';
-import { Player, PlayerByCookieResponse } from '../net/protocol';
+import { getJson } from '../../../net/http';
+import { Player, PlayerByCookieResponse } from '../../../net/protocol';
 
 export class PlayerService {
     static async getPlayer(): Promise<PlayerByCookieResponse | undefined> {

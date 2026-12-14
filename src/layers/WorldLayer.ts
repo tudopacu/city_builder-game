@@ -3,7 +3,7 @@ import { MapService } from '../contexts/villageMap/api/MapService';
 import { ImagePreloadingService } from '../services/ImagePreloadingService';
 import { BuildingService } from '../contexts/construction/api/BuildingService';
 import { ItemService } from '../contexts/storage/api/ItemService';
-import { RoadService } from '../services/RoadService';
+import { RoadService } from '../contexts/roads/api/RoadService';
 import { refreshPopulation } from '../contexts/population/application/population';
 import Layer = Phaser.GameObjects.Layer;
 import {MapRenderer} from "../contexts/villageMap/ui/MapRenderer";
