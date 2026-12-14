@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { PlayerInventory } from '../../models/PlayerInventory';
-import { BuildingCurrentProduction, PlayerBuilding } from '../../models/PlayerBuilding';
+import { BuildingCurrentProduction } from '../../models/PlayerBuilding';
 import { BuildingProductionItem } from '../../net/protocol';
 import { MenuView, menuButton, detail } from './MenuView';
 import { BuildingService } from '../BuildingService';
@@ -24,7 +24,7 @@ export class ProductionMenuService {
 
     private async showProductionMenu(playerBuildingId: number): Promise<void> {
 
-        const playerBuildings: PlayerBuilding[] = this.scene.registry.get('playerBuildings') || [];
+        const playerBuildings = villageStore(this.scene).get('playerBuildings');
         const buildings = villageStore(this.scene).get('buildings');
         const playerBuilding = playerBuildings.find(building => building.id === playerBuildingId);
         const currentProduction = playerBuilding?.building_current_production;
@@ -101,8 +101,8 @@ export class ProductionMenuService {
             production.building_production_id,
         );
         if (currentProduction) {
-            const playerBuildings: PlayerBuilding[] = this.scene.registry.get('playerBuildings') || [];
-            this.scene.registry.set('playerBuildings', playerBuildings.map(playerBuilding =>
+            const playerBuildings = villageStore(this.scene).get('playerBuildings');
+            villageStore(this.scene).set('playerBuildings', playerBuildings.map(playerBuilding =>
                 playerBuilding.id === playerBuildingId
                     ? { ...playerBuilding, building_current_production: currentProduction }
                     : playerBuilding,
@@ -134,8 +134,8 @@ export class ProductionMenuService {
                     this.scene.registry.set('playerInventories',
                         await ItemService.getPlayerInventories(map.id));
                 }
-                const playerBuildings: PlayerBuilding[] = this.scene.registry.get('playerBuildings') || [];
-                this.scene.registry.set('playerBuildings', playerBuildings.map(playerBuilding =>
+                const playerBuildings = villageStore(this.scene).get('playerBuildings');
+                villageStore(this.scene).set('playerBuildings', playerBuildings.map(playerBuilding =>
                     playerBuilding.id === playerBuildingId
                         ? { ...playerBuilding, building_current_production: null }
                         : playerBuilding,

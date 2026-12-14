@@ -2,6 +2,7 @@ import {tileToIso} from "../render/isoProjection";
 import {PlayerBuilding} from "../models/PlayerBuilding";
 import {footprintOf, frontCorner} from "../shared/footprint";
 import {isReady} from "../domain/production";
+import {villageStore} from "../application/villageStore";
 
 const BUILDING_LABEL_OFFSET_Y = 10;
 
@@ -25,7 +26,7 @@ export class BuildingRenderer {
     }
 
     public renderPlayerBuildings(): void {
-        const playerBuildings: PlayerBuilding[] = this.scene.registry.get("playerBuildings") || [];
+        const playerBuildings = villageStore(this.scene).get("playerBuildings");
         playerBuildings.forEach(playerBuilding => {
             this.renderBuilding(playerBuilding);
         });
@@ -95,7 +96,7 @@ export class BuildingRenderer {
     }
 
     public refreshProductionMarkers(): void {
-        const playerBuildings: PlayerBuilding[] = this.scene.registry.get('playerBuildings') || [];
+        const playerBuildings = villageStore(this.scene).get('playerBuildings');
         const now = Date.now();
         playerBuildings.forEach(playerBuilding => {
             this.buildingObjects.get(playerBuilding.id)?.productionMarker.setVisible(

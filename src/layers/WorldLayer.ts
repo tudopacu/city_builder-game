@@ -82,7 +82,7 @@ export class WorldLayer {
   }
 
   private async loadPlayerBuildings(mapId: number): Promise<void> {
-    this.scene.registry.set("playerBuildings",  await BuildingService.getPlayerBuildings(mapId));
+    villageStore(this.scene).set("playerBuildings", await BuildingService.getPlayerBuildings(mapId));
   }
 
   private async loadRoads(mapId: number): Promise<void> {

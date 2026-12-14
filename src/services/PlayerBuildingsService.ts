@@ -89,7 +89,7 @@ export class PlayerBuildingsService {
             if (this.buildingRemoveMode && Number.isInteger(playerBuildingId) && playerBuildingId > 0) {
                 void this.removeBuilding(playerBuildingId);
             } else if (!this.buildingRemoveMode && Number.isInteger(playerBuildingId) && playerBuildingId > 0) {
-                const playerBuildings: PlayerBuilding[] = this.scene.registry.get('playerBuildings') || [];
+                const playerBuildings = villageStore(this.scene).get('playerBuildings');
                 const clickedBuilding = playerBuildings.find(building => building.id === playerBuildingId);
                 if (clickedBuilding && isStorage(clickedBuilding.building)) {
                     this.scene.events.emit('buildingStorageClicked', playerBuildingId);
@@ -149,10 +149,10 @@ export class PlayerBuildingsService {
             this.worldLayer.buildingRenderer?.removeBuildingObjects(playerBuildingId);
 
             // Remove from the playerBuildings registry
-            const playerBuildings: PlayerBuilding[] = this.scene.registry.get("playerBuildings") || [];
+            const playerBuildings = villageStore(this.scene).get("playerBuildings");
             // Tile clicks look buildings up in this list, so its tiles are free again.
             const updated = playerBuildings.filter(b => b.id !== playerBuildingId);
-            this.scene.registry.set("playerBuildings", updated);
+            villageStore(this.scene).set("playerBuildings", updated);
 
             // Removing a building releases its population, or removes the population
             // a housing building provided.
@@ -199,7 +199,7 @@ export class PlayerBuildingsService {
         );
 
         // Only the player's own buildings are loaded, so the server may still refuse.
-        const playerBuildings: PlayerBuilding[] = this.scene.registry.get("playerBuildings") || [];
+        const playerBuildings = villageStore(this.scene).get("playerBuildings");
         this.placementIssue = placementProblem(this.previewFootprint, this.map?.terrains ?? [], playerBuildings);
         const isValidPlacement = this.placementIssue === null;
 
@@ -296,7 +296,7 @@ export class PlayerBuildingsService {
             };
 
             // Register in registry so overlap checks and tile clicks know the new building
-            this.scene.registry.get("playerBuildings")?.push(newPlayerBuilding);
+            villageStore(this.scene).update("playerBuildings", buildings => [...buildings, newPlayerBuilding]);
 
             // Render via RenderService so the building is tracked and interactive
             this.worldLayer.buildingRenderer?.renderBuilding(newPlayerBuilding);
