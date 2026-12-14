@@ -1,6 +1,7 @@
 import {tileToIso} from "../render/isoProjection";
 import {PlayerBuilding} from "../models/PlayerBuilding";
 import {footprintOf, frontCorner} from "../shared/footprint";
+import {isReady} from "../domain/production";
 
 const BUILDING_LABEL_OFFSET_Y = 10;
 
@@ -29,11 +30,12 @@ export class BuildingRenderer {
             this.renderBuilding(playerBuilding);
         });
 
+        // A job becomes ready when its end time passes, so check the markers every second.
         if (!this.productionStatusTimer) {
             this.productionStatusTimer = this.scene.time.addEvent({
                 delay: 1000,
                 loop: true,
-                callback: () => this.updateExpiredProductions(),
+                callback: () => this.refreshProductionMarkers(),
             });
         }
     }
@@ -76,7 +78,7 @@ export class BuildingRenderer {
         });
         productionMarker.setOrigin(0.5, 1);
         productionMarker.setDepth(isoY + 2);
-        productionMarker.setVisible(this.hasDoneProduction(playerBuilding));
+        productionMarker.setVisible(this.hasReadyProduction(playerBuilding, Date.now()));
 
         this.layer.add([buildingImage, text, productionMarker]);
         this.buildingObjects.set(playerBuilding.id, { image: buildingImage, label: text, productionMarker });
@@ -94,46 +96,16 @@ export class BuildingRenderer {
 
     public refreshProductionMarkers(): void {
         const playerBuildings: PlayerBuilding[] = this.scene.registry.get('playerBuildings') || [];
+        const now = Date.now();
         playerBuildings.forEach(playerBuilding => {
             this.buildingObjects.get(playerBuilding.id)?.productionMarker.setVisible(
-                this.hasDoneProduction(playerBuilding),
+                this.hasReadyProduction(playerBuilding, now),
             );
         });
     }
 
-    private hasDoneProduction(playerBuilding: PlayerBuilding): boolean {
-        return playerBuilding.building_current_production?.status?.toLowerCase() === 'done';
-    }
-
-    private updateExpiredProductions(): void {
-        const playerBuildings: PlayerBuilding[] = this.scene.registry.get('playerBuildings') || [];
-        const now = Date.now();
-        let changed = false;
-
-        const updatedPlayerBuildings = playerBuildings.map(playerBuilding => {
-            const production = playerBuilding.building_current_production;
-            if (!production || production.status.toLowerCase() === 'done' || !production.end_time) {
-                return playerBuilding;
-            }
-
-            if (Date.parse(production.end_time) > now) {
-                return playerBuilding;
-            }
-
-            changed = true;
-            return {
-                ...playerBuilding,
-                building_current_production: {
-                    ...production,
-                    status: 'DONE',
-                },
-            };
-        });
-
-        if (changed) {
-            this.scene.registry.set('playerBuildings', updatedPlayerBuildings);
-            this.refreshProductionMarkers();
-            this.scene.events.emit('productionUpdated');
-        }
+    private hasReadyProduction(playerBuilding: PlayerBuilding, now: number): boolean {
+        const production = playerBuilding.building_current_production;
+        return production !== null && isReady(production, now);
     }
 }
