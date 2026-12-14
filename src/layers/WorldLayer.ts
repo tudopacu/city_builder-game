@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { MapService } from '../services/MapService';
 import { ImagePreloadingService } from '../services/ImagePreloadingService';
 import { BuildingService } from '../services/BuildingService';
-import { ItemService } from '../services/ItemService';
+import { ItemService } from '../contexts/storage/api/ItemService';
 import { RoadService } from '../services/RoadService';
 import { PopulationService } from '../services/PopulationService';
 import Layer = Phaser.GameObjects.Layer;

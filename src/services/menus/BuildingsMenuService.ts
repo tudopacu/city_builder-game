@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 import {MenuView, detail, menuButton} from './MenuView';
-import {canAfford, quantityOf} from "../../domain/storage";
+import {canAfford, quantityOf} from "../../contexts/storage/domain/storage";
 import {canSupport, populationCapacity, populationCost} from "../../domain/population";
 import {villageStore} from "../../application/villageStore";
 import {PopulationService} from "../PopulationService";

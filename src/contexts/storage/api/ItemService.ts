@@ -1,5 +1,5 @@
-import { getJson } from '../net/http';
-import { GetItemsResponse, GetPlayerInventoriesResponse, Item, PlayerInventory } from '../net/protocol';
+import { getJson } from '../../../net/http';
+import { GetItemsResponse, GetPlayerInventoriesResponse, Item, PlayerInventory } from '../../../net/protocol';
 
 export class ItemService {
     static async getItems(): Promise<Item[]> {

@@ -1,10 +1,10 @@
 // Use cases for starting and collecting production in a building.
 
 import { isReady } from '../domain/production';
-import { missingCapacity } from '../domain/storage';
+import { missingCapacity } from '../contexts/storage/domain/storage';
 import type { BuildingCurrentProduction, BuildingProductionItem, PlayerBuilding } from '../net/protocol';
 import { BuildingService } from '../services/BuildingService';
-import { ItemService } from '../services/ItemService';
+import { ItemService } from '../contexts/storage/api/ItemService';
 import { failed, Outcome, succeeded, VillageContext } from './villageContext';
 
 function withProduction(

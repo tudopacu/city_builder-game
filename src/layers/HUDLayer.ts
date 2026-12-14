@@ -3,7 +3,7 @@ import {MainMenuService} from "../services/menus/MainMenuService";
 import Layer = Phaser.GameObjects.Layer;
 import {BuildingsMenuService} from "../services/menus/BuildingsMenuService";
 import {ProductionMenuService} from "../services/menus/ProductionMenuService";
-import {StorageMenuService} from "../services/menus/StorageMenuService";
+import {StorageMenuService} from "../contexts/storage/ui/StorageMenuService";
 import {PopulationService} from "../services/PopulationService";
 
 import {MenuView, detail} from '../services/menus/MenuView';

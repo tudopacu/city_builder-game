@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { BuildingCurrentProduction, BuildingProductionItem } from '../../net/protocol';
 import { MenuView, menuButton, detail } from './MenuView';
-import { missingCapacity } from '../../domain/storage';
+import { missingCapacity } from '../../contexts/storage/domain/storage';
 import { isReady, secondsLeft } from '../../domain/production';
 import { villageStore } from '../../application/villageStore';
 import {villageEvents} from "../../application/villageEvents";

@@ -4,10 +4,10 @@
 
 import { describePlacementProblem, placementProblem } from '../domain/construction';
 import { canSupport, populationCost } from '../domain/population';
-import { canAfford } from '../domain/storage';
+import { canAfford } from '../contexts/storage/domain/storage';
 import type { BuildingWithDetails, PlayerBuilding } from '../net/protocol';
 import { BuildingService } from '../services/BuildingService';
-import { ItemService } from '../services/ItemService';
+import { ItemService } from '../contexts/storage/api/ItemService';
 import type { Footprint } from '../shared/footprint';
 import { failed, Outcome, succeeded, VillageContext } from './villageContext';
 
