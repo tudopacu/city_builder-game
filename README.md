@@ -34,8 +34,12 @@ city_builder-game/
 ├── src/
 │   ├── scenes/           # Phaser game scenes
 │   │   └── GameScene.ts  # Main game scene with isometric map
-│   ├── services/         # Service layer
-│   │   └── ApiService.ts # Backend API communication
+│   ├── net/              # Backend API access
+│   │   ├── http.ts       # The one fetch wrapper (cookie auth, ApiError)
+│   │   └── protocol.ts   # Request and response types, mirroring the Go DTOs
+│   ├── render/
+│   │   └── isoProjection.ts # Tile <-> isometric pixel conversion
+│   ├── services/         # Service layer, calls the API through net/http.ts
 │   ├── types/            # TypeScript type definitions
 │   │   └── index.ts      # Shared interfaces
 │   ├── index.html        # HTML template

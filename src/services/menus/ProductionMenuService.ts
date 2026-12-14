@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { GameMap } from '../../models/GameMap';
 import { PlayerInventory } from '../../models/PlayerInventory';
 import { BuildingCurrentProduction, PlayerBuilding } from '../../models/PlayerBuilding';
-import { BuildingData, BuildingProduction } from '../../dto/getBuildingsResponse';
+import { BuildingProductionItem, BuildingWithDetails } from '../../net/protocol';
 import { MenuView, menuButton, detail } from './MenuView';
 import { BuildingService } from '../BuildingService';
 import { ItemService } from '../ItemService';
@@ -23,7 +23,7 @@ export class ProductionMenuService {
     private async showProductionMenu(playerBuildingId: number): Promise<void> {
 
         const playerBuildings: PlayerBuilding[] = this.scene.registry.get('playerBuildings') || [];
-        const buildings: BuildingData[] = this.scene.registry.get('buildings') || [];
+        const buildings: BuildingWithDetails[] = this.scene.registry.get('buildings') || [];
         const playerBuilding = playerBuildings.find(building => building.id === playerBuildingId);
         const currentProduction = playerBuilding?.building_current_production;
         if (currentProduction) {
@@ -62,7 +62,7 @@ export class ProductionMenuService {
         const missingSpace = done ? this.getMissingStorageSpace(production) : 0;
         const insufficientSpace = missingSpace > 0;
 
-        detail(body, `${this.getItemName(production)} × ${this.getQuantity(production)}`);
+        detail(body, `${production.item_name} × ${production.quantity}`);
         detail(body, `Status: ${production.status}`, 'choice-detail');
         if (done) {
             if (insufficientSpace) {
@@ -114,16 +114,10 @@ export class ProductionMenuService {
         this.showCurrentProduction(completedProduction, playerBuildingId);
     }
 
-    private async startProduction(production: BuildingProduction, playerBuildingId: number): Promise<boolean> {
-        const productionId = this.getProductionId(production);
-        if (productionId === undefined) {
-            console.error('Production is missing its ID:', production);
-            return false;
-        }
-
+    private async startProduction(production: BuildingProductionItem, playerBuildingId: number): Promise<boolean> {
         const currentProduction = await BuildingService.startProduction(
             playerBuildingId,
-            productionId,
+            production.building_production_id,
         );
         if (currentProduction) {
             const playerBuildings: PlayerBuilding[] = this.scene.registry.get('playerBuildings') || [];
@@ -175,37 +169,11 @@ export class ProductionMenuService {
 
     private getMissingStorageSpace(production: BuildingCurrentProduction): number {
         const inventories: PlayerInventory[] = this.scene.registry.get('playerInventories') || [];
-        const quantity = production.quantity ?? production.item?.quantity ?? 0;
-        return Math.max(0, quantity - ItemService.getAvailableCapacity(inventories));
-    }
-
-    private getProductionId(production: BuildingProduction): number | undefined {
-        return production.building_production_id
-            ?? production.id
-            ?? production.production_id
-            ?? production.buildingProductionId
-            ?? production.building_production?.id
-            ?? production.production?.id;
+        return Math.max(0, production.quantity - ItemService.getAvailableCapacity(inventories));
     }
 
     private getTimeLeftSeconds(production: BuildingCurrentProduction): number {
-        const directTime = production.time_left_seconds
-            ?? production.time_left
-            ?? production.remaining_time_seconds
-            ?? production.remaining_time;
-        if (directTime !== undefined) {
-            return Math.max(0, Math.ceil(directTime));
-        }
-
-        if (production.ends_at) {
-            return Math.max(0, Math.ceil((Date.parse(production.ends_at) - Date.now()) / 1000));
-        }
-
-        if (production.end_time) {
-            return Math.max(0, Math.ceil((Date.parse(production.end_time) - Date.now()) / 1000));
-        }
-
-        return Math.max(0, production.production_time_seconds ?? 0);
+        return Math.max(0, Math.ceil((Date.parse(production.end_time) - Date.now()) / 1000));
     }
 
     private formatTime(totalSeconds: number): string {
@@ -213,13 +181,5 @@ export class ProductionMenuService {
         const minutes = Math.floor((totalSeconds % 3600) / 60);
         const seconds = totalSeconds % 60;
         return [hours, minutes, seconds].map(value => value.toString().padStart(2, '0')).join(':');
-    }
-
-    private getItemName(production: BuildingCurrentProduction): string {
-        return production.item_name ?? production.item?.name ?? 'Unknown item';
-    }
-
-    private getQuantity(production: BuildingCurrentProduction): number | string {
-        return production.quantity ?? production.item?.quantity ?? '—';
     }
 }

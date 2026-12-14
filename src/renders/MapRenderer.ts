@@ -1,4 +1,4 @@
-import {IsometricService} from "../services/IsometricService";
+import {tileToIso} from "../render/isoProjection";
 import {mapTextureKey, TILE_FRAME_WIDTH} from "../constants/constants";
 import {GameMap} from "../models/GameMap";
 import {Tile} from "../models/Tile";
@@ -27,14 +27,14 @@ export class MapRenderer {
 
         const centerTileX = (map.width - 1) / 2;
         const centerTileY = (map.length - 1) / 2;
-        const { isoX: centerIsoX, isoY: centerIsoY } = IsometricService.toIsometricCoordinates(centerTileX, centerTileY);
+        const { isoX: centerIsoX, isoY: centerIsoY } = tileToIso(centerTileX, centerTileY);
         this.scene.cameras.main.centerOn(centerIsoX, centerIsoY);
 
         const sheet = this.scene.textures.get(textureKey).getSourceImage();
         const columns = Math.floor(sheet.width / TILE_FRAME_WIDTH);
         // Keep the API order: later terrain rows paint over earlier cells.
         terrains.forEach(tile => {
-            const { isoX, isoY } = IsometricService.toIsometricCoordinates(tile.x, tile.y);
+            const { isoX, isoY } = tileToIso(tile.x, tile.y);
 
             const frameIndex = tile.set_y * columns + tile.set_x;
             const tileImg = this.scene.add.image(isoX, isoY, textureKey, frameIndex);

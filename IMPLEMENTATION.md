@@ -126,7 +126,8 @@ window.startCityBuilderGame({
 **Source Code:**
 - `src/main.ts` - Entry point
 - `src/scenes/GameScene.ts` - Game scene
-- `src/services/ApiService.ts` - API client
+- `src/net/http.ts` - API client
+- `src/net/protocol.ts` - API request and response types
 - `src/types/index.ts` - Type definitions
 - `src/index.html` - HTML template
 

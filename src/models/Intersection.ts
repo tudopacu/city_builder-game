@@ -1,5 +1,1 @@
-export interface Intersection {
-    id: number;
-    x: number;
-    y: number;
-}
+export type { Intersection } from '../net/protocol';

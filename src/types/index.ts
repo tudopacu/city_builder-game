@@ -9,6 +9,4 @@ import {Player} from "../models/Player";
 export interface GameConfig {
   map?: GameMap;
   player: Player;
-  /** @deprecated The browser sends the existing login cookie with API requests. */
-  authCookie?: string;
 }

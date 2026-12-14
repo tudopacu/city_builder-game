@@ -1,19 +1,9 @@
-import {Tile} from "./Tile";
+import type { GameMap as GameMapPayload } from '../net/protocol';
+import { Tile } from './Tile';
 
-export interface MapSummary {
-    id: number;
-    name: string;
-}
+export type { AtlasMarker, MapSummary } from '../net/protocol';
 
-export interface AtlasMarker extends MapSummary {
-    atlas_longitude: number;
-    atlas_latitude: number;
-    icon_url?: string;
-}
-
-export interface GameMap extends MapSummary {
-    image_url?: string;
-    width: number;
-    length: number;
+// The village map as the client uses it, with terrain tiles that know their building.
+export interface GameMap extends Omit<GameMapPayload, 'terrains'> {
     terrains: Tile[];
 }
