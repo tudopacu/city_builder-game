@@ -3,6 +3,7 @@ import {BuildingWithDetails} from "../../net/protocol";
 import {MenuView, detail, menuButton} from './MenuView';
 import {PlayerInventory} from "../../models/PlayerInventory";
 import {canAfford, quantityOf} from "../../domain/storage";
+import {canSupport, populationCapacity, populationCost} from "../../domain/population";
 import {POPULATION_CHANGED_EVENT, PopulationService} from "../PopulationService";
 
 export class BuildingsMenuService {
@@ -43,10 +44,10 @@ export class BuildingsMenuService {
                 this.scene.events.emit('startBuildingPlacementEvent', building);
             });
             row.classList.add('village-choice');
-            const hasPopulation = PopulationService.hasEnoughFor(building, population);
+            const capacity = populationCapacity(building);
+            const cost = populationCost(building);
+            const hasPopulation = canSupport(population, cost);
             row.disabled = !hasPopulation || !canAfford(building.costs || [], inventories);
-            const capacity = PopulationService.getCapacity(building);
-            const cost = PopulationService.getCost(building);
             if (capacity > 0) detail(row, `Provides ${capacity} population`, 'choice-detail');
             if (cost > 0) {
                 const free = !hasPopulation && population ? ` (Free: ${Math.max(0, population.available)})` : '';

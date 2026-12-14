@@ -11,6 +11,7 @@ import {PlayerInventory} from "../models/PlayerInventory";
 import {PopulationService, SHOW_MESSAGE_EVENT} from "./PopulationService";
 import {cells, Footprint, footprintOf, footprintWithFrontCorner} from "../shared/footprint";
 import {canAfford} from "../domain/storage";
+import {canSupport, populationCost} from "../domain/population";
 
 // SVG data URL for a red X cursor (32x32, hotspot at center 16,16)
 const REMOVE_CURSOR =
@@ -396,14 +397,12 @@ export class PlayerBuildingsService {
         this.currentBuildingWidth = building.width;
         this.currentBuildingHeight = building.length;
         this.currentBuildingCosts = building.costs || [];
-        this.currentBuildingPopulationCost = PopulationService.getCost(building);
+        this.currentBuildingPopulationCost = populationCost(building);
     }
 
     private hasPopulationForCurrentBuilding(): boolean {
-        const population = PopulationService.getCurrent(this.scene);
         // Unknown population (failed read) does not block: the backend decides.
-        return this.currentBuildingPopulationCost <= 0 || population === null ||
-            population.available >= this.currentBuildingPopulationCost;
+        return canSupport(PopulationService.getCurrent(this.scene), this.currentBuildingPopulationCost);
     }
 
     private canAffordCurrentBuilding(): boolean {
