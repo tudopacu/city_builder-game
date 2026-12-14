@@ -49,18 +49,4 @@ describe('ItemService', () => {
         stubFetch(jsonResponse({}));
         expect(await ItemService.getPlayerInventories(4)).toEqual([]);
     });
-
-    it('adds up the quantity of an item across all inventories', () => {
-        expect(ItemService.getAvailableQuantity(7, inventories)).toBe(8);
-        expect(ItemService.getAvailableQuantity(8, inventories)).toBe(10);
-        expect(ItemService.getAvailableQuantity(9, inventories)).toBe(0);
-    });
-
-    it('computes the free capacity across all inventories, never below zero', () => {
-        expect(ItemService.getAvailableCapacity(inventories)).toBe(70 - 18);
-        expect(ItemService.getAvailableCapacity([
-            { id: 1, player_building_id: 10, capacity: 5, items: [{ id: 1, item_id: 7, quantity: 9 }] },
-        ])).toBe(0);
-        expect(ItemService.getAvailableCapacity([])).toBe(0);
-    });
 });

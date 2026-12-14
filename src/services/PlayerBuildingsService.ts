@@ -10,6 +10,7 @@ import {ItemService} from "./ItemService";
 import {PlayerInventory} from "../models/PlayerInventory";
 import {PopulationService, SHOW_MESSAGE_EVENT} from "./PopulationService";
 import {cells, Footprint, footprintOf, footprintWithFrontCorner} from "../shared/footprint";
+import {canAfford} from "../domain/storage";
 
 // SVG data URL for a red X cursor (32x32, hotspot at center 16,16)
 const REMOVE_CURSOR =
@@ -407,9 +408,6 @@ export class PlayerBuildingsService {
 
     private canAffordCurrentBuilding(): boolean {
         const inventories: PlayerInventory[] = this.scene.registry.get('playerInventories') || [];
-        return this.currentBuildingCosts.every(cost => {
-            const available = ItemService.getAvailableQuantity(cost.item_id, inventories);
-            return available >= cost.quantity;
-        });
+        return canAfford(this.currentBuildingCosts, inventories);
     }
 }

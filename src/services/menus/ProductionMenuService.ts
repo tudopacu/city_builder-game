@@ -6,6 +6,7 @@ import { BuildingProductionItem, BuildingWithDetails } from '../../net/protocol'
 import { MenuView, menuButton, detail } from './MenuView';
 import { BuildingService } from '../BuildingService';
 import { ItemService } from '../ItemService';
+import { missingCapacity } from '../../domain/storage';
 
 export class ProductionMenuService {
     private productionTimer: Phaser.Time.TimerEvent | null = null;
@@ -169,7 +170,7 @@ export class ProductionMenuService {
 
     private getMissingStorageSpace(production: BuildingCurrentProduction): number {
         const inventories: PlayerInventory[] = this.scene.registry.get('playerInventories') || [];
-        return Math.max(0, production.quantity - ItemService.getAvailableCapacity(inventories));
+        return missingCapacity(inventories, production.quantity);
     }
 
     private getTimeLeftSeconds(production: BuildingCurrentProduction): number {

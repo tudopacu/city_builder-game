@@ -23,28 +23,4 @@ export class ItemService {
             return [];
         }
     }
-
-    static getAvailableQuantity(itemId: number, inventories: PlayerInventory[]): number {
-        let quantity = 0;
-        for (const inventory of inventories) {
-            for (const item of inventory.items || []) {
-                if (item.item_id === itemId) {
-                    quantity += item.quantity;
-                }
-            }
-        }
-        return quantity;
-    }
-
-    static getAvailableCapacity(inventories: PlayerInventory[]): number {
-        let capacity = 0;
-        let quantity = 0;
-        for (const inventory of inventories) {
-            capacity += inventory.capacity;
-            for (const item of inventory.items || []) {
-                quantity += item.quantity;
-            }
-        }
-        return Math.max(0, capacity - quantity);
-    }
 }

@@ -2,7 +2,7 @@ import Phaser from "phaser";
 import {BuildingWithDetails} from "../../net/protocol";
 import {MenuView, detail, menuButton} from './MenuView';
 import {PlayerInventory} from "../../models/PlayerInventory";
-import {ItemService} from "../ItemService";
+import {canAfford, quantityOf} from "../../domain/storage";
 import {POPULATION_CHANGED_EVENT, PopulationService} from "../PopulationService";
 
 export class BuildingsMenuService {
@@ -44,7 +44,7 @@ export class BuildingsMenuService {
             });
             row.classList.add('village-choice');
             const hasPopulation = PopulationService.hasEnoughFor(building, population);
-            row.disabled = !hasPopulation || !this.canAfford(building, inventories);
+            row.disabled = !hasPopulation || !canAfford(building.costs || [], inventories);
             const capacity = PopulationService.getCapacity(building);
             const cost = PopulationService.getCost(building);
             if (capacity > 0) detail(row, `Provides ${capacity} population`, 'choice-detail');
@@ -54,19 +54,13 @@ export class BuildingsMenuService {
             }
             if (!building.costs?.length) detail(row, 'Costs: —', 'choice-detail');
             for (const item of building.costs || []) {
-                const available = ItemService.getAvailableQuantity(item.item_id, inventories);
+                const available = quantityOf(inventories, item.item_id);
                 const missing = Math.max(0, item.quantity - available);
                 detail(row, `${item.item_name}: ${item.quantity} · Available: ${available}${missing ? ` · Missing: ${missing}` : ''}`,
                     missing ? 'shortage' : 'choice-detail');
             }
             body.append(row);
         }
-    }
-
-    private canAfford(building: BuildingWithDetails, inventories: PlayerInventory[]): boolean {
-        return (building.costs || []).every(cost =>
-            ItemService.getAvailableQuantity(cost.item_id, inventories) >= cost.quantity,
-        );
     }
 
 }
