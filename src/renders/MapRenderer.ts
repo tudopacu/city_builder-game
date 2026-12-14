@@ -2,6 +2,7 @@ import {tileToIso} from "../render/isoProjection";
 import {mapTextureKey, TILE_FRAME_WIDTH} from "../constants/constants";
 import {Tile} from "../models/Tile";
 import {villageStore} from "../application/villageStore";
+import {villageEvents} from "../application/villageEvents";
 
 export class MapRenderer {
     constructor(
@@ -44,7 +45,7 @@ export class MapRenderer {
             tileImg.on('pointerdown', () => {
                 const liveMap = villageStore(this.scene).get("map");
                 const liveTile: Tile = liveMap?.terrains.find(t => t.x === tile.x && t.y === tile.y) ?? tile;
-                this.scene.events.emit('tileClicked', liveTile);
+                villageEvents(this.scene).emit('tileClicked', liveTile);
             });
 
             this.layer.add(tileImg);

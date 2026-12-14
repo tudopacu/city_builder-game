@@ -3,7 +3,8 @@ import {MenuView, detail, menuButton} from './MenuView';
 import {canAfford, quantityOf} from "../../domain/storage";
 import {canSupport, populationCapacity, populationCost} from "../../domain/population";
 import {villageStore} from "../../application/villageStore";
-import {POPULATION_CHANGED_EVENT, PopulationService} from "../PopulationService";
+import {PopulationService} from "../PopulationService";
+import {villageEvents} from "../../application/villageEvents";
 
 export class BuildingsMenuService {
     private body?: HTMLElement;
@@ -11,7 +12,7 @@ export class BuildingsMenuService {
         private scene: Phaser.Scene,
         private view: MenuView
     ) {
-        this.scene.events.on('buildButtonClicked', () => {
+        villageEvents(this.scene).on('buildMenuRequested', () => {
             // If the population is unknown (failed read), try to load it again now.
             PopulationService.ensureLoaded(this.scene);
             this.body = this.view.open('Select a Building', () => { this.body = undefined; });
@@ -20,7 +21,7 @@ export class BuildingsMenuService {
 
         // Redraw an open menu when the population changes, so its rows and labels
         // match the HUD instead of showing the balance from when it was opened.
-        this.scene.events.on(POPULATION_CHANGED_EVENT, () => {
+        villageEvents(this.scene).on('populationChanged', () => {
             if (this.body) {
                 this.showBuildingList();
             }
@@ -40,7 +41,7 @@ export class BuildingsMenuService {
         for (const building of buildings) {
             const row = menuButton(building.name, () => {
                 this.view.close();
-                this.scene.events.emit('startBuildingPlacementEvent', building);
+                villageEvents(this.scene).emit('placementRequested', building);
             });
             row.classList.add('village-choice');
             const capacity = populationCapacity(building);

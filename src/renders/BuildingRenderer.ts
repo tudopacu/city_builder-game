@@ -3,6 +3,7 @@ import {PlayerBuilding} from "../models/PlayerBuilding";
 import {footprintOf, frontCorner} from "../shared/footprint";
 import {isReady} from "../domain/production";
 import {villageStore} from "../application/villageStore";
+import {villageEvents} from "../application/villageEvents";
 
 const BUILDING_LABEL_OFFSET_Y = 10;
 
@@ -21,8 +22,8 @@ export class BuildingRenderer {
         private scene: Phaser.Scene,
         private layer: Phaser.GameObjects.Layer
     ) {
-        this.scene.events.on('productionCollected', () => this.refreshProductionMarkers());
-        this.scene.events.on('productionUpdated', () => this.refreshProductionMarkers());
+        villageEvents(this.scene).on('productionCollected', () => this.refreshProductionMarkers());
+        villageEvents(this.scene).on('productionStarted', () => this.refreshProductionMarkers());
     }
 
     public renderPlayerBuildings(): void {
@@ -60,7 +61,7 @@ export class BuildingRenderer {
             );
             if (pointerMovement > 6) return;
 
-            this.scene.events.emit('buildingClicked', playerBuilding.id);
+            villageEvents(this.scene).emit('buildingClicked', playerBuilding.id);
         });
 
         const text = this.scene.add.text(isoX, isoY - BUILDING_LABEL_OFFSET_Y, playerBuilding.building.name, {

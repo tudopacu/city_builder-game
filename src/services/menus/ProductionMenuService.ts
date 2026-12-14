@@ -7,6 +7,7 @@ import { ItemService } from '../ItemService';
 import { missingCapacity } from '../../domain/storage';
 import { isReady, secondsLeft } from '../../domain/production';
 import { villageStore } from '../../application/villageStore';
+import {villageEvents} from "../../application/villageEvents";
 
 export class ProductionMenuService {
     private productionTimer: Phaser.Time.TimerEvent | null = null;
@@ -16,7 +17,7 @@ export class ProductionMenuService {
         private scene: Phaser.Scene,
         private view: MenuView,
     ) {
-        this.scene.events.on('buildingProductionClicked', (playerBuildingId: number) => {
+        villageEvents(this.scene).on('productionMenuRequested', (playerBuildingId: number) => {
             void this.showProductionMenu(playerBuildingId);
         });
     }
@@ -106,7 +107,7 @@ export class ProductionMenuService {
                     ? { ...playerBuilding, building_current_production: currentProduction }
                     : playerBuilding,
             ));
-            this.scene.events.emit('productionUpdated', playerBuildingId);
+            villageEvents(this.scene).emit('productionStarted', playerBuildingId);
             return true;
         }
         return false;
@@ -139,7 +140,7 @@ export class ProductionMenuService {
                         ? { ...playerBuilding, building_current_production: null }
                         : playerBuilding,
                 ));
-                this.scene.events.emit('productionCollected', playerBuildingId);
+                villageEvents(this.scene).emit('productionCollected', playerBuildingId);
                 if (body.isConnected) this.view.close();
             }
         } finally {

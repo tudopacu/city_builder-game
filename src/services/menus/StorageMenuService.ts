@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { MenuView, detail } from './MenuView';
 import { villageStore } from '../../application/villageStore';
+import {villageEvents} from "../../application/villageEvents";
 
 export class StorageMenuService {
 
@@ -8,7 +9,7 @@ export class StorageMenuService {
         private scene: Phaser.Scene,
         private view: MenuView,
     ) {
-        this.scene.events.on('buildingStorageClicked', (playerBuildingId: number) => {
+        villageEvents(this.scene).on('storageMenuRequested', (playerBuildingId: number) => {
             this.showStorageMenu(playerBuildingId);
         });
     }

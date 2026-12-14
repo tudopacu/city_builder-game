@@ -3,9 +3,7 @@ import { getJson } from '../net/http';
 import { GetPopulationResponse } from '../net/protocol';
 import { Population } from '../models/Population';
 import { villageStore } from '../application/villageStore';
-
-export const POPULATION_CHANGED_EVENT = 'populationChanged';
-export const SHOW_MESSAGE_EVENT = 'showMessage';
+import {villageEvents} from "../application/villageEvents";
 
 // After a failed read the population is unknown, so we try again a few times.
 const RETRY_DELAY_MS = 2000;
@@ -86,7 +84,7 @@ export class PopulationService {
 
     private static publish(scene: Phaser.Scene, population: Population | null): void {
         villageStore(scene).set('population', population);
-        scene.events.emit(POPULATION_CHANGED_EVENT, population);
+        villageEvents(scene).emit('populationChanged', population);
     }
 
     private static scheduleRetry(scene: Phaser.Scene, state: RefreshState): void {

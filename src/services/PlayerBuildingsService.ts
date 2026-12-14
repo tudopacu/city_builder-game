@@ -7,12 +7,13 @@ import {BuildingCost, BuildingWithDetails} from "../net/protocol";
 import {PlayerBuilding} from "../models/PlayerBuilding";
 import {BuildingService} from "./BuildingService";
 import {ItemService} from "./ItemService";
-import {PopulationService, SHOW_MESSAGE_EVENT} from "./PopulationService";
+import {PopulationService} from "./PopulationService";
 import {villageStore} from "../application/villageStore";
 import {Footprint, footprintWithFrontCorner} from "../shared/footprint";
 import {canAfford} from "../domain/storage";
 import {canSupport, populationCost} from "../domain/population";
 import {describePlacementProblem, isStorage, PlacementProblem, placementProblem} from "../domain/construction";
+import {villageEvents} from "../application/villageEvents";
 
 // SVG data URL for a red X cursor (32x32, hotspot at center 16,16)
 const REMOVE_CURSOR =
@@ -76,24 +77,24 @@ export class PlayerBuildingsService {
             }
         });
 
-        this.scene.events.on('startBuildingPlacementEvent', (building: BuildingWithDetails) => {
+        villageEvents(this.scene).on('placementRequested', (building: BuildingWithDetails) => {
             this.startBuildingPlacement(building);
         });
 
-        this.scene.events.on('removeButtonClicked', () => {
+        villageEvents(this.scene).on('removeModeRequested', () => {
             this.enterBuildingRemoveMode();
         });
 
-        this.scene.events.on('buildingClicked', (playerBuildingId: number) => {
+        villageEvents(this.scene).on('buildingClicked', (playerBuildingId: number) => {
             if (this.buildingRemoveMode && Number.isInteger(playerBuildingId) && playerBuildingId > 0) {
                 void this.removeBuilding(playerBuildingId);
             } else if (!this.buildingRemoveMode && Number.isInteger(playerBuildingId) && playerBuildingId > 0) {
                 const playerBuildings = villageStore(this.scene).get('playerBuildings');
                 const clickedBuilding = playerBuildings.find(building => building.id === playerBuildingId);
                 if (clickedBuilding && isStorage(clickedBuilding.building)) {
-                    this.scene.events.emit('buildingStorageClicked', playerBuildingId);
+                    villageEvents(this.scene).emit('storageMenuRequested', playerBuildingId);
                 } else {
-                    this.scene.events.emit('buildingProductionClicked', playerBuildingId);
+                    villageEvents(this.scene).emit('productionMenuRequested', playerBuildingId);
                 }
             }
         });
@@ -162,7 +163,7 @@ export class PlayerBuildingsService {
         } else {
             console.error(`Failed to remove building ${playerBuildingId} from backend.`);
             // For example: housing cannot be removed while its population is in use.
-            this.scene.events.emit(SHOW_MESSAGE_EVENT, error || 'Could not remove the building.');
+            villageEvents(this.scene).emit('messageRequested', error || 'Could not remove the building.');
         }
 
         this.exitBuildingRemoveMode();
@@ -238,7 +239,7 @@ export class PlayerBuildingsService {
         });
         if (result.error) {
             // Tell the player why the backend refused, for example not enough population.
-            this.scene.events.emit(SHOW_MESSAGE_EVENT, result.error);
+            villageEvents(this.scene).emit('messageRequested', result.error);
         }
         return result.playerBuildingId;
     }
@@ -253,7 +254,7 @@ export class PlayerBuildingsService {
             return;
         }
         if (this.placementIssue) {
-            this.scene.events.emit(SHOW_MESSAGE_EVENT, describePlacementProblem(this.placementIssue));
+            villageEvents(this.scene).emit('messageRequested', describePlacementProblem(this.placementIssue));
             return;
         }
 
@@ -266,7 +267,7 @@ export class PlayerBuildingsService {
         // Same for population: it changes when other buildings are built or removed.
         // The backend checks this too, this just avoids a pointless request.
         if (!this.hasPopulationForCurrentBuilding()) {
-            this.scene.events.emit(SHOW_MESSAGE_EVENT, 'Not enough population. Build housing first.');
+            villageEvents(this.scene).emit('messageRequested', 'Not enough population. Build housing first.');
             return;
         }
 

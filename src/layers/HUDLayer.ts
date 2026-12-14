@@ -5,10 +5,11 @@ import Layer = Phaser.GameObjects.Layer;
 import {BuildingsMenuService} from "../services/menus/BuildingsMenuService";
 import {ProductionMenuService} from "../services/menus/ProductionMenuService";
 import {StorageMenuService} from "../services/menus/StorageMenuService";
-import {POPULATION_CHANGED_EVENT, PopulationService, SHOW_MESSAGE_EVENT} from "../services/PopulationService";
+import {PopulationService} from "../services/PopulationService";
 import {Population} from "../models/Population";
 
 import {MenuView, detail} from '../services/menus/MenuView';
+import {villageEvents} from "../application/villageEvents";
 
 export class HUDLayer {
   private layer!: Layer;
@@ -60,11 +61,11 @@ export class HUDLayer {
     };
     const showMessage = (message: string) => this.showMessage(message, bar.offsetHeight + 8);
     updatePopulation(PopulationService.getCurrent(this.scene));
-    this.scene.events.on(POPULATION_CHANGED_EVENT, updatePopulation);
-    this.scene.events.on(SHOW_MESSAGE_EVENT, showMessage);
+    villageEvents(this.scene).on('populationChanged', updatePopulation);
+    villageEvents(this.scene).on('messageRequested', showMessage);
     this.scene.events.once('shutdown', () => {
-      this.scene.events.off(POPULATION_CHANGED_EVENT, updatePopulation);
-      this.scene.events.off(SHOW_MESSAGE_EVENT, showMessage);
+      villageEvents(this.scene).off('populationChanged', updatePopulation);
+      villageEvents(this.scene).off('messageRequested', showMessage);
     });
   }
 

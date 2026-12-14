@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { MenuView, menuButton } from './MenuView';
+import {villageEvents} from "../../application/villageEvents";
 
 export class MainMenuService {
     constructor(private scene: Phaser.Scene, private view: MenuView) {}
@@ -8,7 +9,7 @@ export class MainMenuService {
         const bar = document.createElement('nav');
         bar.className = 'village-toolbar';
         bar.setAttribute('aria-label', 'Village actions');
-        const build = menuButton('Build', () => this.scene.events.emit('buildButtonClicked'), true);
+        const build = menuButton('Build', () => villageEvents(this.scene).emit('buildMenuRequested'), true);
         const world = menuButton('World Map', () => {
             location.hash = 'atlas';
             location.reload();
@@ -17,7 +18,7 @@ export class MainMenuService {
         world.hidden = !document.getElementById('atlas');
         const remove = menuButton('Remove', () => {
             this.view.close();
-            this.scene.events.emit('removeButtonClicked');
+            villageEvents(this.scene).emit('removeModeRequested');
         });
         bar.append(build, world, remove);
         this.view.root.append(bar);
