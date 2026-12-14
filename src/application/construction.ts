@@ -3,7 +3,7 @@
 // what happened. The UI only shows the outcome.
 
 import { describePlacementProblem, placementProblem } from '../domain/construction';
-import { canSupport, populationCost } from '../domain/population';
+import { canSupport, populationCost } from '../contexts/population/domain/population';
 import { canAfford } from '../contexts/storage/domain/storage';
 import type { BuildingWithDetails, PlayerBuilding } from '../net/protocol';
 import { BuildingService } from '../services/BuildingService';

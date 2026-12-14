@@ -4,7 +4,7 @@ import Layer = Phaser.GameObjects.Layer;
 import {BuildingsMenuService} from "../services/menus/BuildingsMenuService";
 import {ProductionMenuService} from "../services/menus/ProductionMenuService";
 import {StorageMenuService} from "../contexts/storage/ui/StorageMenuService";
-import {PopulationService} from "../services/PopulationService";
+import { currentPopulation } from "../contexts/population/application/population";
 
 import {MenuView, detail} from '../services/menus/MenuView';
 import {villageEvents} from "../application/villageEvents";
@@ -59,7 +59,7 @@ export class HUDLayer {
       count.classList.toggle('shortage', population !== null && population.available <= 0);
     };
     const showMessage = (message: string) => this.showMessage(message, bar.offsetHeight + 8);
-    updatePopulation(PopulationService.getCurrent(this.scene));
+    updatePopulation(currentPopulation(this.scene));
     villageEvents(this.scene).on('populationChanged', updatePopulation);
     villageEvents(this.scene).on('messageRequested', showMessage);
     this.scene.events.once('shutdown', () => {

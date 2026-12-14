@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { PopulationService } from '../services/PopulationService';
+import { refreshPopulation } from '../contexts/population/application/population';
 import { VillageEventBus, villageEvents } from './villageEvents';
 import { VillageStore, villageStore } from './villageStore';
 
@@ -17,7 +17,7 @@ export function villageContext(scene: Phaser.Scene): VillageContext {
     return {
         store: villageStore(scene),
         events: villageEvents(scene),
-        refreshPopulation: mapId => PopulationService.refresh(scene, mapId),
+        refreshPopulation: mapId => refreshPopulation(scene, mapId),
         now: () => Date.now(),
     };
 }

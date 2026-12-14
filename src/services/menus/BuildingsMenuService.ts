@@ -1,9 +1,9 @@
 import Phaser from "phaser";
 import {MenuView, detail, menuButton} from './MenuView';
 import {canAfford, quantityOf} from "../../contexts/storage/domain/storage";
-import {canSupport, populationCapacity, populationCost} from "../../domain/population";
+import {canSupport, populationCapacity, populationCost} from "../../contexts/population/domain/population";
 import {villageStore} from "../../application/villageStore";
-import {PopulationService} from "../PopulationService";
+import { ensurePopulationLoaded, currentPopulation } from "../../contexts/population/application/population";
 import {villageEvents} from "../../application/villageEvents";
 
 export class BuildingsMenuService {
@@ -14,7 +14,7 @@ export class BuildingsMenuService {
     ) {
         villageEvents(this.scene).on('buildMenuRequested', () => {
             // If the population is unknown (failed read), try to load it again now.
-            PopulationService.ensureLoaded(this.scene);
+            ensurePopulationLoaded(this.scene);
             this.body = this.view.open('Select a Building', () => { this.body = undefined; });
             this.showBuildingList();
         });
@@ -35,7 +35,7 @@ export class BuildingsMenuService {
 
         const buildings = villageStore(this.scene).get("buildings");
         const inventories = villageStore(this.scene).get("playerInventories");
-        const population = PopulationService.getCurrent(this.scene);
+        const population = currentPopulation(this.scene);
 
         if (!buildings.length) detail(body, 'Failed to load buildings.', 'shortage');
         for (const building of buildings) {

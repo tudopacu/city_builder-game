@@ -4,7 +4,7 @@ import { ImagePreloadingService } from '../services/ImagePreloadingService';
 import { BuildingService } from '../services/BuildingService';
 import { ItemService } from '../contexts/storage/api/ItemService';
 import { RoadService } from '../services/RoadService';
-import { PopulationService } from '../services/PopulationService';
+import { refreshPopulation } from '../contexts/population/application/population';
 import Layer = Phaser.GameObjects.Layer;
 import {MapRenderer} from "../renders/MapRenderer";
 import {BuildingRenderer} from "../renders/BuildingRenderer";
@@ -49,7 +49,7 @@ export class WorldLayer {
     await this.loadPlayerBuildings(map.id);
     villageStore(this.scene).set("map", map);
     await this.loadPlayerInventories(map.id);
-    await PopulationService.refresh(this.scene, map.id);
+    await refreshPopulation(this.scene, map.id);
 
     //loading assets
     this.imagePreloadingService?.loadMap();
