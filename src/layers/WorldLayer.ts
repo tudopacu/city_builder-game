@@ -11,6 +11,7 @@ import {MapRenderer} from "../renders/MapRenderer";
 import {BuildingRenderer} from "../renders/BuildingRenderer";
 import {PlayerBuilding} from "../models/PlayerBuilding";
 import {GameMap} from "../models/GameMap";
+import {cells, footprintOf} from "../shared/footprint";
 
 export class WorldLayer {
   private layer!: Layer;
@@ -98,25 +99,16 @@ export class WorldLayer {
         return;
       }
 
-      for (let dx = 0; dx < playerBuilding.building.width; dx++) {
-         for (let dy = 0; dy < playerBuilding.building.length; dy++) {
-          const tileX = playerBuilding.x - dx;
-          const tileY = playerBuilding.y - dy;
+      for (const cell of cells(footprintOf(playerBuilding))) {
+        const tileIndex = map.terrains.findIndex(t => t.x === cell.x && t.y === cell.y);
 
-          if (tileX < 0 || tileY < 0) {
-            throw new Error(`Building at position (${playerBuilding.x}, ${playerBuilding.y}) extends into negative coordinates at (${tileX}, ${tileY})`);
-          }
-
-          const tileIndex = map.terrains.findIndex(t => t.x === tileX && t.y === tileY);
-
-          if (tileIndex !== -1) {
-            map.terrains[tileIndex] = {
-              ...map.terrains[tileIndex],
-              player_building_id: playerBuilding.id
-            };
-          } else {
-            console.warn(`No terrain found at (${tileX}, ${tileY}) to enrich with playerBuilding ID ${playerBuilding.id}`);
-          }
+        if (tileIndex !== -1) {
+          map.terrains[tileIndex] = {
+            ...map.terrains[tileIndex],
+            player_building_id: playerBuilding.id
+          };
+        } else {
+          console.warn(`No terrain found at (${cell.x}, ${cell.y}) to enrich with playerBuilding ID ${playerBuilding.id}`);
         }
       }
     });

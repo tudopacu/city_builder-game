@@ -1,5 +1,6 @@
 import {tileToIso} from "../render/isoProjection";
 import {PlayerBuilding} from "../models/PlayerBuilding";
+import {footprintOf, frontCorner} from "../shared/footprint";
 
 const BUILDING_LABEL_OFFSET_Y = 10;
 
@@ -38,7 +39,10 @@ export class BuildingRenderer {
     }
 
     public renderBuilding(playerBuilding: PlayerBuilding): void {
-        const { isoX, isoY } = tileToIso(playerBuilding.x, playerBuilding.y);
+        // The sprite stands on the front tile of the footprint, so it covers the
+        // same tiles the server considers occupied.
+        const front = frontCorner(footprintOf(playerBuilding));
+        const { isoX, isoY } = tileToIso(front.x, front.y);
 
         const buildingImage = this.scene.add.image(isoX, isoY, 'building_' + playerBuilding.building.id);
         buildingImage.setOrigin(0.5, 1);

@@ -9,6 +9,7 @@ import {BuildingService} from "./BuildingService";
 import {ItemService} from "./ItemService";
 import {PlayerInventory} from "../models/PlayerInventory";
 import {PopulationService, SHOW_MESSAGE_EVENT} from "./PopulationService";
+import {cells, Footprint, footprintOf, footprintWithFrontCorner} from "../shared/footprint";
 
 // SVG data URL for a red X cursor (32x32, hotspot at center 16,16)
 const REMOVE_CURSOR =
@@ -22,6 +23,8 @@ export class PlayerBuildingsService {
     private buildingPreview: Phaser.GameObjects.Image | null = null;
     private buildingOverlay: Phaser.GameObjects.Rectangle | null = null;
     private isValidPlacement = false;
+    // Where the building would go: the cursor marks the front tile of the footprint.
+    private previewFootprint: Footprint | null = null;
     private currentBuildingId = 1;
     private currentBuildingName = '';
     private currentBuildingWidth = 1;
@@ -107,6 +110,7 @@ export class PlayerBuildingsService {
 
     private exitBuildingPlacementMode(): void {
         this.buildingPlacementMode = false;
+        this.previewFootprint = null;
 
         // Clean up preview and overlay
         if (this.buildingPreview) {
@@ -147,17 +151,13 @@ export class PlayerBuildingsService {
             // Clear player_building_id from the occupied tiles in the live map
             const liveMap: GameMap | null = this.scene.registry.get("map");
             if (liveMap && removed) {
-                for (let dx = 0; dx < removed.building.width; dx++) {
-                    for (let dy = 0; dy < removed.building.length; dy++) {
-                        const tileX = removed.x - dx;
-                        const tileY = removed.y - dy;
-                        const tileIndex = liveMap.terrains.findIndex(t => t.x === tileX && t.y === tileY);
-                        if (tileIndex !== -1) {
-                            liveMap.terrains[tileIndex] = {
-                                ...liveMap.terrains[tileIndex],
-                                player_building_id: null,
-                            };
-                        }
+                for (const cell of cells(footprintOf(removed))) {
+                    const tileIndex = liveMap.terrains.findIndex(t => t.x === cell.x && t.y === cell.y);
+                    if (tileIndex !== -1) {
+                        liveMap.terrains[tileIndex] = {
+                            ...liveMap.terrains[tileIndex],
+                            player_building_id: null,
+                        };
                     }
                 }
             }
@@ -198,10 +198,18 @@ export class PlayerBuildingsService {
             this.buildingPreview.setPosition(isoCoords.isoX, isoCoords.isoY);
         }
 
+        // The sprite stands on the cursor tile and covers the tiles behind it,
+        // so that is the footprint to check and to send.
+        this.previewFootprint = footprintWithFrontCorner(
+            tilePos,
+            this.currentBuildingWidth,
+            this.currentBuildingHeight
+        );
+
         // Check if placement is valid
         this.isValidPlacement = this.areTilesValid(
-            tilePos.x,
-            tilePos.y,
+            this.previewFootprint.x,
+            this.previewFootprint.y,
             this.currentBuildingWidth,
             this.currentBuildingHeight
         );
@@ -308,7 +316,8 @@ export class PlayerBuildingsService {
         this.updateBuildingPreview(input.activePointer);
 
         const mapId = this.map?.id;
-        if (!this.isValidPlacement || !this.buildingPreview || !mapId) {
+        const footprint = this.previewFootprint;
+        if (!this.isValidPlacement || !this.buildingPreview || !mapId || !footprint) {
             return;
         }
 
@@ -325,15 +334,8 @@ export class PlayerBuildingsService {
             return;
         }
 
-        // Get the current tile position
-        const worldPoint = this.worldCamera.getWorldPoint(
-            input.activePointer.x,
-            input.activePointer.y
-        );
-        const tilePos = isoToTile(worldPoint.x, worldPoint.y);
-
         // Send POST request to backend
-        const createdPlayerBuildingId = await this.sendBuildingToBackend(tilePos.x, tilePos.y);
+        const createdPlayerBuildingId = await this.sendBuildingToBackend(footprint.x, footprint.y);
 
         if (createdPlayerBuildingId !== null) {
             this.scene.registry.set('playerInventories',
@@ -351,8 +353,8 @@ export class PlayerBuildingsService {
                     building_category: '',
                 },
                 level: 1,
-                x: tilePos.x,
-                y: tilePos.y,
+                x: footprint.x,
+                y: footprint.y,
                 building_current_production: null,
             };
 
@@ -363,17 +365,13 @@ export class PlayerBuildingsService {
             // click events can detect the building without a page reload.
             const liveMap: GameMap | null = this.scene.registry.get("map");
             if (liveMap) {
-                for (let dx = 0; dx < newPlayerBuilding.building.width; dx++) {
-                    for (let dy = 0; dy < newPlayerBuilding.building.length; dy++) {
-                        const tileX = newPlayerBuilding.x - dx;
-                        const tileY = newPlayerBuilding.y - dy;
-                        const tileIndex = liveMap.terrains.findIndex(t => t.x === tileX && t.y === tileY);
-                        if (tileIndex !== -1) {
-                            liveMap.terrains[tileIndex] = {
-                                ...liveMap.terrains[tileIndex],
-                                player_building_id: newPlayerBuilding.id,
-                            };
-                        }
+                for (const cell of cells(footprint)) {
+                    const tileIndex = liveMap.terrains.findIndex(t => t.x === cell.x && t.y === cell.y);
+                    if (tileIndex !== -1) {
+                        liveMap.terrains[tileIndex] = {
+                            ...liveMap.terrains[tileIndex],
+                            player_building_id: newPlayerBuilding.id,
+                        };
                     }
                 }
             }
