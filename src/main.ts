@@ -3,11 +3,11 @@ import { GameScene } from './scenes/GameScene';
 import { GameConfig } from './types';
 import { Player } from './models/Player';
 import { MapService } from './services/MapService';
-import { mountAtlas } from './atlas/atlas';
+import { mountWorldMap } from './contexts/worldMap/ui/worldMap';
 
 declare const __webpack_public_path__: string;
 
-let closeAtlas: (() => void) | undefined;
+let closeWorldMap: (() => void) | undefined;
 
 /**
  * Initialize and start the city builder game
@@ -23,10 +23,10 @@ export function startGame(config: GameConfig): Phaser.Game {
     stylesheet.href = __webpack_public_path__ + 'assets/portal/controls.css';
     document.head.append(stylesheet);
   }
-  const atlas = document.getElementById('atlas');
-  if (atlas) {
-    closeAtlas?.();
-    atlas.hidden = true;
+  const worldMap = document.getElementById('world-map');
+  if (worldMap) {
+    closeWorldMap?.();
+    worldMap.hidden = true;
     document.getElementById('game-container')!.hidden = false;
     document.body.classList.add('playing');
     window.addEventListener('hashchange', () => location.reload(), { once: true });
@@ -65,9 +65,9 @@ declare global {
 }
 
 window.startCityBuilderGame = startGame;
-const atlas = document.getElementById('atlas');
-if (atlas) {
-  closeAtlas = mountAtlas(atlas, async (village, signal) => {
+const worldMap = document.getElementById('world-map');
+if (worldMap) {
+  closeWorldMap = mountWorldMap(worldMap, async (village, signal) => {
     const [player, map] = await Promise.all([Player.getPlayer(), MapService.getMap(village.id, signal)]);
     if (!signal.aborted) {
       document.title = map.name + ' | Rise of Epochs';

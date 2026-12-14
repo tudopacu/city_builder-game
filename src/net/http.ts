@@ -51,6 +51,21 @@ export async function getJson<T>(path: string, signal?: AbortSignal): Promise<T>
     return await response.json() as T;
 }
 
+/**
+ * GETs a path and turns API refusals into an Error with a message the player can read:
+ * `signedOut` for 401, `failed` otherwise. Network errors and aborts pass through unchanged.
+ */
+export async function loadOrExplain<T>(path: string, signal: AbortSignal | undefined, failed: string, signedOut = failed): Promise<T> {
+    try {
+        return await getJson<T>(path, signal);
+    } catch (error) {
+        if (error instanceof ApiError) {
+            throw new Error(error.status === 401 ? signedOut : failed);
+        }
+        throw error;
+    }
+}
+
 async function readServerMessage(response: Response): Promise<string | undefined> {
     try {
         const body: unknown = await response.json();

@@ -1,9 +1,9 @@
-import { MapSummary } from '../models/GameMap';
-import { MapService } from '../services/MapService';
-import type { ContinentAccess } from '../net/protocol';
-import { Area, atlasLink, drawChart, Geography } from './chart';
+import { MapSummary } from '../../../models/GameMap';
+import { WorldMapService } from '../api/WorldMapService';
+import type { ContinentAccess } from '../../../net/protocol';
+import { Area, worldMapLink, drawChart, Geography } from './chart';
 import { loadWorldMap } from './loadWorldMap';
-import { CONFIG } from '../configuration';
+import { CONFIG } from '../../../configuration';
 
 function element<K extends keyof HTMLElementTagNameMap>(tag: K, text = '', className = '') {
   const node = document.createElement(tag);
@@ -27,11 +27,11 @@ function button(text: string, action: () => void, className = '') {
 
 type EnterVillage = (map: MapSummary, signal: AbortSignal) => Promise<void>;
 
-export function mountAtlas(root: HTMLElement, enterVillage: EnterVillage) {
+export function mountWorldMap(root: HTMLElement, enterVillage: EnterVillage) {
   const heading = root.querySelector<HTMLHeadingElement>('h1')!;
   const crumb = root.querySelector('nav')!;
-  const plate = root.querySelector<HTMLElement>('.atlas-plate')!;
-  const index = root.querySelector<HTMLElement>('.atlas-index')!;
+  const plate = root.querySelector<HTMLElement>('.world-map-plate')!;
+  const index = root.querySelector<HTMLElement>('.world-map-index')!;
   const loading = document.querySelector<HTMLElement>('#map-loading')!;
   const progress = loading.querySelector('progress')!;
   const retry = loading.querySelector('button')!;
@@ -49,14 +49,14 @@ export function mountAtlas(root: HTMLElement, enterVillage: EnterVillage) {
     const { signal } = current;
     const [, continentId, regionId] = location.hash.split('/');
     const continent = data.continents.find(item => item.id === continentId && unlocked(item.id));
-    if (continentId && !continent) history.replaceState(null, '', atlasLink());
+    if (continentId && !continent) history.replaceState(null, '', worldMapLink());
     const region = continent?.regions.find(item => item.id === regionId);
     const active = region ?? continent;
     heading.textContent = active?.name ?? 'World Map';
     document.title = heading.textContent + ' | Rise of Epochs';
-    crumb.replaceChildren(link('World', atlasLink()));
-    if (continent) crumb.append(link(continent.name, atlasLink(continent)));
-    if (region) crumb.append(link(region.name, atlasLink(continent, region)));
+    crumb.replaceChildren(link('World', worldMapLink()));
+    if (continent) crumb.append(link(continent.name, worldMapLink(continent)));
+    if (region) crumb.append(link(region.name, worldMapLink(continent, region)));
     crumb.lastElementChild?.setAttribute('aria-current', 'page');
 
     const chart = drawChart(data, unlocked, continent, region);
@@ -75,7 +75,7 @@ export function mountAtlas(root: HTMLElement, enterVillage: EnterVillage) {
           list.append(row);
           return;
         }
-        const target = continent ? atlasLink(continent, place) : atlasLink(data.continents[i]);
+        const target = continent ? worldMapLink(continent, place) : worldMapLink(data.continents[i]);
         const anchor = link('', target);
         const numeral = element('span', String(i + 1).padStart(2, '0'), 'place-number');
         numeral.setAttribute('aria-hidden', 'true');
@@ -90,11 +90,11 @@ export function mountAtlas(root: HTMLElement, enterVillage: EnterVillage) {
     }
 
     async function loadVillages() {
-      const status = element('p', 'Locating villages…', 'atlas-status');
+      const status = element('p', 'Locating villages…', 'world-map-status');
       status.setAttribute('role', 'status');
       index.append(status);
       try {
-        const villages = await MapService.getAtlasMarkers(signal);
+        const villages = await WorldMapService.getVillageMarkers(signal);
         if (signal.aborted) return;
         const icons: Promise<void>[] = [];
         let found = false;
@@ -123,10 +123,10 @@ export function mountAtlas(root: HTMLElement, enterVillage: EnterVillage) {
           const icon = element('img');
           icon.src = village.icon_url
             ? (CONFIG.cdnUrl ?? '') + village.icon_url
-            : 'assets/atlas/village.png';
+            : 'assets/world-map/village.png';
           icon.alt = '';
           if (root.hidden && village.icon_url) {
-            icons.push(icon.decode().catch(() => { icon.src = 'assets/atlas/village.png'; }));
+            icons.push(icon.decode().catch(() => { icon.src = 'assets/world-map/village.png'; }));
           }
           marker.append(icon, element('span', village.name, 'portal-nav'));
           marker.setAttribute('aria-label', 'Enter ' + village.name);
@@ -141,7 +141,7 @@ export function mountAtlas(root: HTMLElement, enterVillage: EnterVillage) {
       } catch (error) {
         if (signal.aborted) return;
         status.textContent = error instanceof Error ? error.message : 'The village could not be loaded.';
-        index.append(button('Try again', render, 'atlas-retry portal-action'));
+        index.append(button('Try again', render, 'world-map-retry portal-action'));
       }
     }
   }
@@ -154,7 +154,7 @@ export function mountAtlas(root: HTMLElement, enterVillage: EnterVillage) {
     try {
       [data, access] = await Promise.all([
         loadWorldMap(progress, startup.signal),
-        MapService.getContinentAccess(startup.signal),
+        WorldMapService.getContinentAccess(startup.signal),
       ]);
       // A bookmark or a hash change during startup can select a region.
       let renderedHash: string;

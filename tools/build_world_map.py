@@ -1,6 +1,6 @@
-"""Build the bundled atlas from Natural Earth 1:50m data (no runtime GIS dependency).
+"""Build the bundled World Map from Natural Earth 1:50m data (no runtime GIS dependency).
 
-Usage: python tools/build_atlas.py map_units.geojson rivers.geojson NE2_50M_SR_W.tif
+Usage: python tools/build_world_map.py map_units.geojson rivers.geojson NE2_50M_SR_W.tif
 Requires Shapely 2, NumPy and Pillow. Region masks are approximate game geography from
 several eras, in longitude/latitude. Earlier masks take precedence; the final
 region covers the remaining land. Use east longitudes past 180 for Oceania.
@@ -17,8 +17,8 @@ from shapely.affinity import translate
 from shapely.geometry import Polygon, shape
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "src/assets/atlas"
-regions = json.loads((ROOT / "tools/atlas-regions.json").read_text())
+OUT = ROOT / "src/assets/world-map"
+regions = json.loads((ROOT / "tools/world-map-regions.json").read_text())
 land = {key: [] for key in regions}
 
 
@@ -96,7 +96,7 @@ def polar_area(area, label):
     return dict(view=projected.bounds, path=path_data(projected), label=polar_xy(*label))
 
 
-atlas = []
+continents = []
 for key, spec in regions.items():
     geom = union_all(land[key]).simplify(.075, preserve_topology=True)
     entry = dict(id=key, name=spec["name"], label=spec["label"], view=spec["view"],
@@ -144,7 +144,7 @@ for key, spec in regions.items():
                                      view=focus.bounds, path=path_data(area)))
         if key == "antarctica":
             polar["regions"].append(dict(id=slug, name=name, **polar_area(area, label)))
-    atlas.append(entry)
+    continents.append(entry)
 
 rivers = []
 for feature in json.loads(Path(sys.argv[2]).read_text())["features"]:
@@ -158,7 +158,7 @@ for feature in json.loads(Path(sys.argv[2]).read_text())["features"]:
 
 OUT.mkdir(parents=True, exist_ok=True)
 (OUT / "geography.json").write_text(json.dumps(
-    dict(continents=atlas, antarctica=polar, rivers="".join(rivers)), ensure_ascii=False, separators=(",", ":")))
+    dict(continents=continents, antarctica=polar, rivers="".join(rivers)), ensure_ascii=False, separators=(",", ":")))
 with Image.open(sys.argv[3]) as original:
     relief = original.convert("RGB").resize((4800, 2400), Image.Resampling.LANCZOS)
 relief = ImageEnhance.Contrast(relief).enhance(1.35)

@@ -2,8 +2,8 @@ import { Geography } from './chart';
 
 // Includes images referenced by the map SVG and by CSS backgrounds.
 const artwork = [
-  'atlas/mist.svg', 'atlas/crown.png', 'atlas/polar.webp', 'atlas/relief.webp', 'atlas/valley.jpg',
-  'atlas/village.png', 'atlas/wordmark.png', 'portal/menu-frame.svg',
+  'world-map/mist.svg', 'world-map/crown.png', 'world-map/polar.webp', 'world-map/relief.webp', 'world-map/valley.jpg',
+  'world-map/village.png', 'world-map/wordmark.png', 'portal/menu-frame.svg',
   'portal/rise-login-button.png', 'portal/rise-login-jewel.png', 'portal/rise-login-trim.svg',
 ];
 
@@ -14,7 +14,7 @@ export async function loadWorldMap(progress: HTMLProgressElement, signal: AbortS
   const advance = () => { if (!signal.aborted) progress.value += 1; };
 
   async function loadGeography(): Promise<Geography> {
-    const response = await fetch('assets/atlas/geography.json', { signal });
+    const response = await fetch('assets/world-map/geography.json', { signal });
     if (!response.ok) throw new Error('World Map geography unavailable');
     const data: Geography = await response.json();
     advance();

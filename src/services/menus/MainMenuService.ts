@@ -11,11 +11,11 @@ export class MainMenuService {
         bar.setAttribute('aria-label', 'Village actions');
         const build = menuButton('Build', () => villageEvents(this.scene).emit('buildMenuRequested'), true);
         const world = menuButton('World Map', () => {
-            location.hash = 'atlas';
+            location.hash = 'world-map';
             location.reload();
         });
-        // The standalone atlas is available on the game page.
-        world.hidden = !document.getElementById('atlas');
+        // The standalone World Map is available on the game page.
+        world.hidden = !document.getElementById('world-map');
         const remove = menuButton('Remove', () => {
             this.view.close();
             villageEvents(this.scene).emit('removeModeRequested');

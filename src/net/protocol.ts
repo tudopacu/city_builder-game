@@ -190,7 +190,7 @@ export interface GetPopulationResponse {
     population: Population;
 }
 
-// ---- Maps and the World Atlas -------------------------------------------------------------
+// ---- Maps and the World Map -------------------------------------------------------------
 
 /** Go: dto.Terrain (api/dto/terrain.go). One placed tile of a village map. */
 export interface Terrain {
@@ -244,7 +244,7 @@ export interface GetAtlasMarkersResponse {
     maps: AtlasMarker[];
 }
 
-/** Go: dto.ContinentAccess (api/dto/map.go). A gated continent of the World Atlas. */
+/** Go: dto.ContinentAccess (api/dto/map.go). A gated continent of the World Map. */
 export interface ContinentAccess {
     continent: string;
     required_age: string;

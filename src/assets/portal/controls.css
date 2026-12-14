@@ -50,14 +50,14 @@
   max-height: calc(100% - 160px); width: min(500px, calc(100% - 24px));
   padding: 18px clamp(18px, 5%, 32px) 25px; display: flex; flex-direction: column;
 }
-.village-panel::before, .atlas-panel::after {
+.village-panel::before, .world-map-panel::after {
   content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background: rgb(5 19 38 / 94%) url('rise-login-trim.svg') center / 100% 100% no-repeat;
   clip-path: polygon(3.59% 0,96.41% 0,100% 4.6%,100% 95.4%,96.41% 100%,3.59% 100%,0 95.4%,0 4.6%);
 }
 .village-panel::after {
   content: ''; position: absolute; inset: -15px 0 -18px; pointer-events: none;
-  background: url('../atlas/crown.png') center top / 120px auto no-repeat,
+  background: url('../world-map/crown.png') center top / 120px auto no-repeat,
               url('rise-login-jewel.png') center bottom / 80px auto no-repeat;
 }
 .village-panel header { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid #866c4e; padding-bottom: 6px; }

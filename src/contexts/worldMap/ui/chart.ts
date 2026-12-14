@@ -15,14 +15,14 @@ function svg<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string,
   return node;
 }
 
-export const atlasLink = (continent?: Continent, region?: Area) =>
-  ['#atlas', continent?.id, region?.id].filter(Boolean).join('/');
+export const worldMapLink = (continent?: Continent, region?: Area) =>
+  ['#world-map', continent?.id, region?.id].filter(Boolean).join('/');
 
 interface Position { x: number; y: number }
 export interface Chart { element: SVGSVGElement; project: (longitude: number, latitude: number) => Position | undefined }
 
 export function drawChart(data: Geography, unlocked: (id: string) => boolean, continent?: Continent, region?: Area): Chart {
-  // Test membership against the same geographic outline the atlas draws.
+  // Test membership against the same geographic outline the World Map draws.
   const outline = region && new Path2D(region.path);
   const context = outline && document.createElement('canvas').getContext('2d');
   const polar = continent?.id === 'antarctica';
@@ -44,10 +44,10 @@ export function drawChart(data: Geography, unlocked: (id: string) => boolean, co
   const height = polar ? 64 : 180;
   const relief = svg('pattern', { id: 'relief', patternUnits: 'userSpaceOnUse',
     x: -width / 2, y: -height / 2, width, height, viewBox: `0 0 ${width} ${height}` });
-  relief.append(svg('image', { href: polar ? 'assets/atlas/polar.webp' : 'assets/atlas/relief.webp',
+  relief.append(svg('image', { href: polar ? 'assets/world-map/polar.webp' : 'assets/world-map/relief.webp',
     width, height, preserveAspectRatio: 'none' }));
   const fog = svg('pattern', { id: 'mist', patternUnits: 'userSpaceOnUse', width: 30, height: 30 });
-  fog.append(svg('image', { href: 'assets/atlas/mist.svg', width: 30, height: 30 }));
+  fog.append(svg('image', { href: 'assets/world-map/mist.svg', width: 30, height: 30 }));
   defs.append(relief, fog);
   chart.append(defs);
   const geography = svg('g', { transform: `translate(${tx} ${ty}) scale(${scale})` });
@@ -86,11 +86,11 @@ export function drawChart(data: Geography, unlocked: (id: string) => boolean, co
         continue;
       }
       paint(land, layer, continent && land !== continent ? 'land context' : 'land',
-        !continent ? atlasLink(land) : undefined);
+        !continent ? worldMapLink(land) : undefined);
       if (land === continent) {
         land.regions.forEach((part, i) => paint(part, layer,
           `district tint-${i % 5}${region === part ? ' selected' : ''}`,
-          region ? undefined : atlasLink(continent, part)));
+          region ? undefined : worldMapLink(continent, part)));
       }
     }
     if (continent && !polar) layer.append(svg('path', { d: data.rivers, class: 'waterways' }));
@@ -116,7 +116,7 @@ export function drawChart(data: Geography, unlocked: (id: string) => boolean, co
         chart.append(caption(item.name, pos, 'land-label fogged-label'));
         return;
       }
-      const href = continent ? atlasLink(continent, item) : atlasLink(data.continents[index]);
+      const href = continent ? worldMapLink(continent, item) : worldMapLink(data.continents[index]);
       const link = svg('a', { href, tabindex: -1, 'aria-label': item.name });
       if (continent) {
         link.append(svg('circle', { cx: pos.x, cy: pos.y, r: 11, class: 'district-dot' }));
@@ -129,7 +129,7 @@ export function drawChart(data: Geography, unlocked: (id: string) => boolean, co
   }
   function project(longitude: number, latitude: number): Position | undefined {
     if (!outline || !context) return;
-    // Some Pacific island groups cross the date line in the atlas geometry.
+    // Some Pacific island groups cross the date line in the World Map geometry.
     const lon = [longitude, longitude + 360, longitude - 360].find(x =>
       context.isPointInPath(outline, x, -latitude, 'evenodd'));
     if (lon === undefined) return;
