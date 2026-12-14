@@ -6,11 +6,10 @@ import { ItemService } from '../services/ItemService';
 import { RoadService } from '../services/RoadService';
 import { PopulationService } from '../services/PopulationService';
 import Layer = Phaser.GameObjects.Layer;
-import {Item} from "../models/Item";
 import {MapRenderer} from "../renders/MapRenderer";
 import {BuildingRenderer} from "../renders/BuildingRenderer";
-import {GameMap} from "../models/GameMap";
 import {villageStore} from "../application/villageStore";
+import type { GameMap, Item } from '../net/protocol';
 
 export class WorldLayer {
   private layer!: Layer;

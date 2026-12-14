@@ -1,11 +1,10 @@
 import Phaser from 'phaser';
-import { GameMap } from "../models/GameMap";
-import { Player } from "../models/Player";
 import { WorldLayer } from '../layers/WorldLayer';
 import { HUDLayer } from '../layers/HUDLayer';
 import Camera = Phaser.Cameras.Scene2D.Camera;
 import {PlacementController} from "../services/PlacementController";
 import {BuildingClickController} from "../services/BuildingClickController";
+import type { GameMap, Player } from '../net/protocol';
 
 
 export class GameScene extends Phaser.Scene {

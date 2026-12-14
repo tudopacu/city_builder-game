@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { buildingAt, describePlacementProblem, isBuildable, isStorage, placementProblem, TerrainCell } from './construction';
+import {
+    buildingAt,
+    describePlacementProblem,
+    isBuildable,
+    isStorage,
+    placementProblem,
+    TerrainCell,
+} from './construction';
 
 // A 4x4 map: grass everywhere except water at (2, 1) and a rock at (3, 3).
 const terrains: TerrainCell[] = [];

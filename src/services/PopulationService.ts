@@ -1,7 +1,6 @@
 import Phaser from 'phaser';
 import { getJson } from '../net/http';
-import { GetPopulationResponse } from '../net/protocol';
-import { Population } from '../models/Population';
+import { GetPopulationResponse, Population } from '../net/protocol';
 import { villageStore } from '../application/villageStore';
 import {villageEvents} from "../application/villageEvents";
 

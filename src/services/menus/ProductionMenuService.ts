@@ -1,6 +1,5 @@
 import Phaser from 'phaser';
-import { BuildingCurrentProduction } from '../../models/PlayerBuilding';
-import { BuildingProductionItem } from '../../net/protocol';
+import { BuildingCurrentProduction, BuildingProductionItem } from '../../net/protocol';
 import { MenuView, menuButton, detail } from './MenuView';
 import { missingCapacity } from '../../domain/storage';
 import { isReady, secondsLeft } from '../../domain/production';

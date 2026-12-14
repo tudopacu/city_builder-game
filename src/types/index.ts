@@ -1,7 +1,6 @@
+import type { GameMap, Player } from '../net/protocol';
 //todo migrate all to models
 
-import { GameMap } from "../models/GameMap";
-import {Player} from "../models/Player";
 
 /**
  * Game configuration interface

@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CONFIG } from '../configuration';
-import { emptyResponse, jsonResponse, silenceConsoleErrors, stubFetch, textResponse } from '../testing/fetchStub';
+import {
+    emptyResponse,
+    jsonResponse,
+    silenceConsoleErrors,
+    stubFetch,
+    textResponse,
+} from '../testing/fetchStub';
 import { BuildingService } from './BuildingService';
 
 const currentProduction = {

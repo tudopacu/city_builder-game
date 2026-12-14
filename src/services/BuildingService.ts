@@ -2,12 +2,13 @@ import { ApiError, getJson, send } from '../net/http';
 import {
     AddBuildingRequest,
     AddPlayerBuildingResponse,
+    BuildingCurrentProduction,
     BuildingWithDetails,
     GetBuildingsResponse,
     GetPlayerBuildingsResponse,
+    PlayerBuilding,
     StartProductionResponse,
 } from '../net/protocol';
-import { BuildingCurrentProduction, PlayerBuilding } from '../models/PlayerBuilding';
 
 export interface AddBuildingResult {
     /** The new player building as the server stored it, or null when nothing was placed. */

@@ -1,9 +1,9 @@
 import Phaser from 'phaser';
 import { GameScene } from './scenes/GameScene';
 import { GameConfig } from './types';
-import { Player } from './models/Player';
 import { MapService } from './services/MapService';
 import { mountWorldMap } from './contexts/worldMap/ui/worldMap';
+import { PlayerService } from './services/PlayerService';
 
 declare const __webpack_public_path__: string;
 
@@ -68,7 +68,7 @@ window.startCityBuilderGame = startGame;
 const worldMap = document.getElementById('world-map');
 if (worldMap) {
   closeWorldMap = mountWorldMap(worldMap, async (village, signal) => {
-    const [player, map] = await Promise.all([Player.getPlayer(), MapService.getMap(village.id, signal)]);
+    const [player, map] = await Promise.all([PlayerService.getCurrentPlayer(), MapService.getMap(village.id, signal)]);
     if (!signal.aborted) {
       document.title = map.name + ' | Rise of Epochs';
       startGame({ player, map });

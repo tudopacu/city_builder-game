@@ -1,15 +1,14 @@
 import Phaser from 'phaser';
-import { Player } from '../models/Player';
 import {MainMenuService} from "../services/menus/MainMenuService";
 import Layer = Phaser.GameObjects.Layer;
 import {BuildingsMenuService} from "../services/menus/BuildingsMenuService";
 import {ProductionMenuService} from "../services/menus/ProductionMenuService";
 import {StorageMenuService} from "../services/menus/StorageMenuService";
 import {PopulationService} from "../services/PopulationService";
-import {Population} from "../models/Population";
 
 import {MenuView, detail} from '../services/menus/MenuView';
 import {villageEvents} from "../application/villageEvents";
+import type { Player, Population } from '../net/protocol';
 
 export class HUDLayer {
   private layer!: Layer;

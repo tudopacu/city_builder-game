@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CONFIG } from '../configuration';
-import { Player } from '../models/Player';
 import { jsonResponse, silenceConsoleErrors, stubFetch } from '../testing/fetchStub';
 import { PlayerService } from './PlayerService';
 
@@ -27,10 +26,10 @@ describe('PlayerService', () => {
         expect(await PlayerService.getPlayer()).toBeUndefined();
     });
 
-    it('Player.getPlayer fails when there is no signed-in player', async () => {
+    it('getCurrentPlayer fails when there is no signed-in player', async () => {
         stubFetch(jsonResponse({ player: { id: 3, username: 'ada' } }), jsonResponse({ error: 'Player not found' }, 404));
 
-        expect(await Player.getPlayer()).toEqual({ id: 3, username: 'ada' });
-        await expect(Player.getPlayer()).rejects.toThrow('Player not found');
+        expect(await PlayerService.getCurrentPlayer()).toEqual({ id: 3, username: 'ada' });
+        await expect(PlayerService.getCurrentPlayer()).rejects.toThrow('Player not found');
     });
 });
