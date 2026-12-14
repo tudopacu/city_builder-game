@@ -70,7 +70,7 @@ export class WorldLayer {
   }
 
   private async loadBuildings(): Promise<void> {
-      this.scene.registry.set("buildings",  await BuildingService.getBuildings());
+      villageStore(this.scene).set("buildings", await BuildingService.getBuildings());
   }
 
   private async loadItems(): Promise<void> {

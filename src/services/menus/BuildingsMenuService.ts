@@ -1,9 +1,9 @@
 import Phaser from "phaser";
-import {BuildingWithDetails} from "../../net/protocol";
 import {MenuView, detail, menuButton} from './MenuView';
 import {PlayerInventory} from "../../models/PlayerInventory";
 import {canAfford, quantityOf} from "../../domain/storage";
 import {canSupport, populationCapacity, populationCost} from "../../domain/population";
+import {villageStore} from "../../application/villageStore";
 import {POPULATION_CHANGED_EVENT, PopulationService} from "../PopulationService";
 
 export class BuildingsMenuService {
@@ -33,7 +33,7 @@ export class BuildingsMenuService {
         if (!body) return;
         body.replaceChildren();
 
-        const buildings: BuildingWithDetails[] = this.scene.registry.get("buildings") || [];
+        const buildings = villageStore(this.scene).get("buildings");
         const inventories: PlayerInventory[] = this.scene.registry.get("playerInventories") || [];
         const population = PopulationService.getCurrent(this.scene);
 

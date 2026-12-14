@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { PlayerInventory } from '../../models/PlayerInventory';
 import { BuildingCurrentProduction, PlayerBuilding } from '../../models/PlayerBuilding';
-import { BuildingProductionItem, BuildingWithDetails } from '../../net/protocol';
+import { BuildingProductionItem } from '../../net/protocol';
 import { MenuView, menuButton, detail } from './MenuView';
 import { BuildingService } from '../BuildingService';
 import { ItemService } from '../ItemService';
@@ -25,7 +25,7 @@ export class ProductionMenuService {
     private async showProductionMenu(playerBuildingId: number): Promise<void> {
 
         const playerBuildings: PlayerBuilding[] = this.scene.registry.get('playerBuildings') || [];
-        const buildings: BuildingWithDetails[] = this.scene.registry.get('buildings') || [];
+        const buildings = villageStore(this.scene).get('buildings');
         const playerBuilding = playerBuildings.find(building => building.id === playerBuildingId);
         const currentProduction = playerBuilding?.building_current_production;
         if (currentProduction) {

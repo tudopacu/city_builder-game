@@ -12,7 +12,7 @@ export class ImagePreloadingService {
 
   public load(): void {
     console.log('Loading assets...');
-    const buildings = this.scene.registry.get('buildings') || [];
+    const buildings = villageStore(this.scene).get('buildings');
     const items = this.scene.registry.get('items') || [];
     const roads = this.scene.registry.get('roads') || [];
 
