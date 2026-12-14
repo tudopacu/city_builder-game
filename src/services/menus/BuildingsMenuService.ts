@@ -1,6 +1,5 @@
 import Phaser from "phaser";
 import {MenuView, detail, menuButton} from './MenuView';
-import {PlayerInventory} from "../../models/PlayerInventory";
 import {canAfford, quantityOf} from "../../domain/storage";
 import {canSupport, populationCapacity, populationCost} from "../../domain/population";
 import {villageStore} from "../../application/villageStore";
@@ -34,7 +33,7 @@ export class BuildingsMenuService {
         body.replaceChildren();
 
         const buildings = villageStore(this.scene).get("buildings");
-        const inventories: PlayerInventory[] = this.scene.registry.get("playerInventories") || [];
+        const inventories = villageStore(this.scene).get("playerInventories");
         const population = PopulationService.getCurrent(this.scene);
 
         if (!buildings.length) detail(body, 'Failed to load buildings.', 'shortage');

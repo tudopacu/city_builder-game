@@ -1,5 +1,4 @@
 import Phaser from 'phaser';
-import { PlayerInventory } from '../../models/PlayerInventory';
 import { BuildingCurrentProduction } from '../../models/PlayerBuilding';
 import { BuildingProductionItem } from '../../net/protocol';
 import { MenuView, menuButton, detail } from './MenuView';
@@ -131,7 +130,7 @@ export class ProductionMenuService {
             if (success) {
                 const map = villageStore(this.scene).get('map');
                 if (map) {
-                    this.scene.registry.set('playerInventories',
+                    villageStore(this.scene).set('playerInventories',
                         await ItemService.getPlayerInventories(map.id));
                 }
                 const playerBuildings = villageStore(this.scene).get('playerBuildings');
@@ -149,7 +148,7 @@ export class ProductionMenuService {
     }
 
     private getMissingStorageSpace(production: BuildingCurrentProduction): number {
-        const inventories: PlayerInventory[] = this.scene.registry.get('playerInventories') || [];
+        const inventories = villageStore(this.scene).get('playerInventories');
         return missingCapacity(inventories, production.quantity);
     }
 

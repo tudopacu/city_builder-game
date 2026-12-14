@@ -7,7 +7,6 @@ import {BuildingCost, BuildingWithDetails} from "../net/protocol";
 import {PlayerBuilding} from "../models/PlayerBuilding";
 import {BuildingService} from "./BuildingService";
 import {ItemService} from "./ItemService";
-import {PlayerInventory} from "../models/PlayerInventory";
 import {PopulationService, SHOW_MESSAGE_EVENT} from "./PopulationService";
 import {villageStore} from "../application/villageStore";
 import {Footprint, footprintWithFrontCorner} from "../shared/footprint";
@@ -275,7 +274,7 @@ export class PlayerBuildingsService {
         const createdPlayerBuildingId = await this.sendBuildingToBackend(footprint.x, footprint.y);
 
         if (createdPlayerBuildingId !== null) {
-            this.scene.registry.set('playerInventories',
+            villageStore(this.scene).set('playerInventories',
                 await ItemService.getPlayerInventories(mapId));
             // Build the new player building record
             const newPlayerBuilding: PlayerBuilding = {
@@ -326,7 +325,7 @@ export class PlayerBuildingsService {
     }
 
     private canAffordCurrentBuilding(): boolean {
-        const inventories: PlayerInventory[] = this.scene.registry.get('playerInventories') || [];
+        const inventories = villageStore(this.scene).get('playerInventories');
         return canAfford(this.currentBuildingCosts, inventories);
     }
 }

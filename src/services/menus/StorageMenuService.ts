@@ -1,6 +1,5 @@
 import Phaser from 'phaser';
 import { MenuView, detail } from './MenuView';
-import { PlayerInventory } from '../../models/PlayerInventory';
 import { villageStore } from '../../application/villageStore';
 
 export class StorageMenuService {
@@ -20,7 +19,7 @@ export class StorageMenuService {
         const building = playerBuildings.find(candidate => candidate.id === playerBuildingId);
         if (!building) return;
 
-        const inventories: PlayerInventory[] = this.scene.registry.get('playerInventories') || [];
+        const inventories = villageStore(this.scene).get('playerInventories');
         const items = villageStore(this.scene).get('items');
         const storedItems = inventories
             .filter(inventory => inventory.player_building_id === playerBuildingId)
