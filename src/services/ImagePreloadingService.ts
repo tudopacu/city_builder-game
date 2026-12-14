@@ -14,7 +14,7 @@ export class ImagePreloadingService {
     console.log('Loading assets...');
     const buildings = villageStore(this.scene).get('buildings');
     const items = villageStore(this.scene).get('items');
-    const roads = this.scene.registry.get('roads') || [];
+    const roads = villageStore(this.scene).get('roads');
 
     const assets = [
       ...this.parseAssets(buildings, 'building'),

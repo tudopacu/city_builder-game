@@ -86,7 +86,7 @@ export class WorldLayer {
   }
 
   private async loadRoads(mapId: number): Promise<void> {
-    this.scene.registry.set("roads", await RoadService.getRoads(mapId));
+    villageStore(this.scene).set("roads", await RoadService.getRoads(mapId));
   }
 
   public preload(): void {}
