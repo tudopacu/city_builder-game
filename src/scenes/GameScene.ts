@@ -4,7 +4,8 @@ import { Player } from "../models/Player";
 import { WorldLayer } from '../layers/WorldLayer';
 import { HUDLayer } from '../layers/HUDLayer';
 import Camera = Phaser.Cameras.Scene2D.Camera;
-import {PlayerBuildingsService} from "../services/PlayerBuildingsService";
+import {PlacementController} from "../services/PlacementController";
+import {BuildingClickController} from "../services/BuildingClickController";
 
 
 export class GameScene extends Phaser.Scene {
@@ -15,12 +16,12 @@ export class GameScene extends Phaser.Scene {
   private hudLayer!: HUDLayer;
   private worldCamera!: Camera;
   private hudCamera!: Camera;
-  public playerBuildingsService: PlayerBuildingsService;
+  private placementController: PlacementController | null = null;
+  private buildingClickController: BuildingClickController | null = null;
 
   constructor(player: Player, private readonly selectedMap?: GameMap) {
     super({ key: 'GameScene' });
     this.player = player;
-    this.playerBuildingsService = null as unknown as PlayerBuildingsService;
   }
 
   preload() {
@@ -40,14 +41,14 @@ export class GameScene extends Phaser.Scene {
 
     this.setupCameraControls();
 
-    this.playerBuildingsService = new PlayerBuildingsService(this, this.worldLayer, this.worldCamera);
+    this.placementController = new PlacementController(this, this.worldLayer, this.worldCamera);
+    this.buildingClickController = new BuildingClickController(this);
   }
 
     private setupCameraControls(): void {
     // Enable camera drag with mouse
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-      if (this.playerBuildingsService?.buildingPlacementMode ||
-          this.playerBuildingsService?.buildingRemoveMode) {
+      if (this.isPointerBusy()) {
         return;
       }
       this.cameraDragStartX = pointer.x;
@@ -55,9 +56,7 @@ export class GameScene extends Phaser.Scene {
     });
 
     this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
-      if (pointer.isDown &&
-          !this.playerBuildingsService?.buildingPlacementMode &&
-          !this.playerBuildingsService?.buildingRemoveMode) {
+      if (pointer.isDown && !this.isPointerBusy()) {
         const deltaX = pointer.x - this.cameraDragStartX;
         const deltaY = pointer.y - this.cameraDragStartY;
 
@@ -79,6 +78,11 @@ export class GameScene extends Phaser.Scene {
     this.hudCamera.setScroll(0, 0);
     this.worldCamera.ignore(this.hudLayer.getLayer());
     this.hudCamera.ignore(this.worldLayer.getLayer());
+  }
+
+  // While placing or removing, a click is for that and the camera stays put.
+  private isPointerBusy(): boolean {
+    return Boolean(this.placementController?.active || this.buildingClickController?.removeModeActive);
   }
 
   update(): void {

@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CONFIG } from '../configuration';
 import { jsonResponse, silenceConsoleErrors, stubFetch } from '../testing/fetchStub';
-import { POPULATION_CHANGED_EVENT, PopulationService } from './PopulationService';
+import { PopulationService } from './PopulationService';
 
 // The parts of a Phaser scene that PopulationService uses.
 function fakeScene() {
@@ -60,7 +60,7 @@ describe('PopulationService', () => {
             await PopulationService.refresh(scene, 4);
 
             expect(PopulationService.getCurrent(scene)).toEqual({ total: 10, used: 4, available: 6 });
-            expect(emitted).toEqual([[POPULATION_CHANGED_EVENT, { total: 10, used: 4, available: 6 }]]);
+            expect(emitted).toEqual([['populationChanged', { total: 10, used: 4, available: 6 }]]);
             expect(delayed).toEqual([]);
         });
 
@@ -74,7 +74,7 @@ describe('PopulationService', () => {
             await PopulationService.refresh(scene, 4);
 
             expect(PopulationService.getCurrent(scene)).toBeNull();
-            expect(emitted).toEqual([[POPULATION_CHANGED_EVENT, null]]);
+            expect(emitted).toEqual([['populationChanged', null]]);
             expect(delayed.map(call => call.delay)).toEqual([2000]);
 
             delayed[0].callback();
@@ -94,7 +94,7 @@ describe('PopulationService', () => {
             await older;
 
             expect(PopulationService.getCurrent(scene)).toEqual({ total: 10, used: 5, available: 5 });
-            expect(emitted).toEqual([[POPULATION_CHANGED_EVENT, { total: 10, used: 5, available: 5 }]]);
+            expect(emitted).toEqual([['populationChanged', { total: 10, used: 5, available: 5 }]]);
         });
     });
 });

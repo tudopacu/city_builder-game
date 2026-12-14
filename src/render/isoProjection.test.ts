@@ -32,7 +32,7 @@ describe('isoToTile', () => {
     });
 
     it('matches the formula the placement preview used before it moved here', () => {
-        // PlayerBuildingsService.worldToTile, with HALF_W = HALF_H = 32.
+        // The former PlayerBuildingsService.worldToTile, with HALF_W = HALF_H = 32.
         const legacy = (worldX: number, worldY: number) => ({
             x: Math.floor((worldX / 32 + worldY / 16) / 2),
             y: Math.floor((worldY / 16 - worldX / 32) / 2),

@@ -10,6 +10,7 @@ import {Item} from "../models/Item";
 import {MapRenderer} from "../renders/MapRenderer";
 import {BuildingRenderer} from "../renders/BuildingRenderer";
 import {GameMap} from "../models/GameMap";
+import {villageStore} from "../application/villageStore";
 
 export class WorldLayer {
   private layer!: Layer;
@@ -47,7 +48,7 @@ export class WorldLayer {
     const map = this.selectedMap ?? await this.loadFirstMap();
     await this.loadRoads(map.id);
     await this.loadPlayerBuildings(map.id);
-    this.scene.registry.set("map", map);
+    villageStore(this.scene).set("map", map);
     await this.loadPlayerInventories(map.id);
     await PopulationService.refresh(this.scene, map.id);
 
@@ -69,23 +70,23 @@ export class WorldLayer {
   }
 
   private async loadBuildings(): Promise<void> {
-      this.scene.registry.set("buildings",  await BuildingService.getBuildings());
+      villageStore(this.scene).set("buildings", await BuildingService.getBuildings());
   }
 
   private async loadItems(): Promise<void> {
-    this.scene.registry.set("items",  await ItemService.getItems());
+    villageStore(this.scene).set("items", await ItemService.getItems());
   }
 
   private async loadPlayerInventories(mapId: number): Promise<void> {
-    this.scene.registry.set("playerInventories", await ItemService.getPlayerInventories(mapId));
+    villageStore(this.scene).set("playerInventories", await ItemService.getPlayerInventories(mapId));
   }
 
   private async loadPlayerBuildings(mapId: number): Promise<void> {
-    this.scene.registry.set("playerBuildings",  await BuildingService.getPlayerBuildings(mapId));
+    villageStore(this.scene).set("playerBuildings", await BuildingService.getPlayerBuildings(mapId));
   }
 
   private async loadRoads(mapId: number): Promise<void> {
-    this.scene.registry.set("roads", await RoadService.getRoads(mapId));
+    villageStore(this.scene).set("roads", await RoadService.getRoads(mapId));
   }
 
   public preload(): void {}

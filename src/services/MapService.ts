@@ -9,8 +9,9 @@ import {
 } from '../net/protocol';
 import { AtlasMarker, GameMap, MapSummary } from '../models/GameMap';
 import {Tile} from "../models/Tile";
-import {PlayerBuilding} from "../models/PlayerBuilding";
 import {buildingAt} from "../domain/construction";
+import {villageStore} from "../application/villageStore";
+import {villageEvents} from "../application/villageEvents";
 
 // Loads a path and turns API refusals into messages the World Map can show.
 // Network errors and aborts pass through unchanged.
@@ -30,17 +31,17 @@ export class MapService {
     constructor(
         private scene: Phaser.Scene,
     ) {
-        this.scene.events.on('tileClicked', (tile: Tile) => {
+        villageEvents(this.scene).on('tileClicked', (tile: Tile) => {
             this.tileClicked(tile);
         });
     }
 
     // A click on any tile a building covers opens that building.
     tileClicked(tile: Tile) {
-        const playerBuildings: PlayerBuilding[] = this.scene.registry.get('playerBuildings') || [];
+        const playerBuildings = villageStore(this.scene).get('playerBuildings');
         const playerBuildingId = buildingAt(playerBuildings, tile);
         if (playerBuildingId !== null) {
-            this.scene.events.emit('buildingClicked', playerBuildingId);
+            villageEvents(this.scene).emit('buildingClicked', playerBuildingId);
         }
     }
 

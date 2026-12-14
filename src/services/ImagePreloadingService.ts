@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { mapTextureKey, TILE_FRAME_HEIGHT, TILE_FRAME_WIDTH } from "../constants/constants";
-import { GameMap } from "../models/GameMap";
 import {CONFIG} from "../configuration";
+import {villageStore} from "../application/villageStore";
 
 export class ImagePreloadingService {
   private scene: Phaser.Scene;
@@ -12,9 +12,9 @@ export class ImagePreloadingService {
 
   public load(): void {
     console.log('Loading assets...');
-    const buildings = this.scene.registry.get('buildings') || [];
-    const items = this.scene.registry.get('items') || [];
-    const roads = this.scene.registry.get('roads') || [];
+    const buildings = villageStore(this.scene).get('buildings');
+    const items = villageStore(this.scene).get('items');
+    const roads = villageStore(this.scene).get('roads');
 
     const assets = [
       ...this.parseAssets(buildings, 'building'),
@@ -30,7 +30,11 @@ export class ImagePreloadingService {
   }
 
   public loadMap(): void {
-    const map: GameMap = this.scene.registry.get('map');
+    const map = villageStore(this.scene).get('map');
+    if (!map) {
+      console.error('No village map to load the tiles for.');
+      return;
+    }
     const image = map.image_url || '/images/maps/grass_water_and_rocks.png';
 
     this.scene.load.spritesheet(mapTextureKey(map.id), CONFIG.cdnUrl + image, {

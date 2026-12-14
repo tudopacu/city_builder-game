@@ -1,13 +1,13 @@
 import Phaser from 'phaser';
-import { GameMap } from '../../models/GameMap';
-import { PlayerInventory } from '../../models/PlayerInventory';
-import { BuildingCurrentProduction, PlayerBuilding } from '../../models/PlayerBuilding';
-import { BuildingProductionItem, BuildingWithDetails } from '../../net/protocol';
+import { BuildingCurrentProduction } from '../../models/PlayerBuilding';
+import { BuildingProductionItem } from '../../net/protocol';
 import { MenuView, menuButton, detail } from './MenuView';
-import { BuildingService } from '../BuildingService';
-import { ItemService } from '../ItemService';
 import { missingCapacity } from '../../domain/storage';
 import { isReady, secondsLeft } from '../../domain/production';
+import { villageStore } from '../../application/villageStore';
+import {villageEvents} from "../../application/villageEvents";
+import { villageContext } from '../../application/villageContext';
+import { collectProduction, startProduction } from '../../application/production';
 
 export class ProductionMenuService {
     private productionTimer: Phaser.Time.TimerEvent | null = null;
@@ -17,15 +17,15 @@ export class ProductionMenuService {
         private scene: Phaser.Scene,
         private view: MenuView,
     ) {
-        this.scene.events.on('buildingProductionClicked', (playerBuildingId: number) => {
+        villageEvents(this.scene).on('productionMenuRequested', (playerBuildingId: number) => {
             void this.showProductionMenu(playerBuildingId);
         });
     }
 
     private async showProductionMenu(playerBuildingId: number): Promise<void> {
 
-        const playerBuildings: PlayerBuilding[] = this.scene.registry.get('playerBuildings') || [];
-        const buildings: BuildingWithDetails[] = this.scene.registry.get('buildings') || [];
+        const playerBuildings = villageStore(this.scene).get('playerBuildings');
+        const buildings = villageStore(this.scene).get('buildings');
         const playerBuilding = playerBuildings.find(building => building.id === playerBuildingId);
         const currentProduction = playerBuilding?.building_current_production;
         if (currentProduction) {
@@ -96,52 +96,28 @@ export class ProductionMenuService {
     }
 
     private async startProduction(production: BuildingProductionItem, playerBuildingId: number): Promise<boolean> {
-        const currentProduction = await BuildingService.startProduction(
-            playerBuildingId,
-            production.building_production_id,
-        );
-        if (currentProduction) {
-            const playerBuildings: PlayerBuilding[] = this.scene.registry.get('playerBuildings') || [];
-            this.scene.registry.set('playerBuildings', playerBuildings.map(playerBuilding =>
-                playerBuilding.id === playerBuildingId
-                    ? { ...playerBuilding, building_current_production: currentProduction }
-                    : playerBuilding,
-            ));
-            this.scene.events.emit('productionUpdated', playerBuildingId);
-            return true;
+        const outcome = await startProduction(villageContext(this.scene), playerBuildingId, production);
+        if (!outcome.ok) {
+            villageEvents(this.scene).emit('messageRequested', outcome.message);
         }
-        return false;
+        return outcome.ok;
     }
 
     private async collectProduction(production: BuildingCurrentProduction, playerBuildingId: number, body: HTMLElement): Promise<void> {
-        if (this.collectingProduction || !isReady(production, Date.now())) {
-            return;
-        }
-        if (this.getMissingStorageSpace(production) > 0) {
-            this.showCurrentProduction(production, playerBuildingId);
+        // Collect is a button: a second click must not send a second request.
+        if (this.collectingProduction) {
             return;
         }
 
         this.collectingProduction = true;
         try {
-            const success = await BuildingService.collectProduction(
-                playerBuildingId,
-                production.building_production_id,
-            );
-            if (success) {
-                const map: GameMap | undefined = this.scene.registry.get('map');
-                if (map) {
-                    this.scene.registry.set('playerInventories',
-                        await ItemService.getPlayerInventories(map.id));
-                }
-                const playerBuildings: PlayerBuilding[] = this.scene.registry.get('playerBuildings') || [];
-                this.scene.registry.set('playerBuildings', playerBuildings.map(playerBuilding =>
-                    playerBuilding.id === playerBuildingId
-                        ? { ...playerBuilding, building_current_production: null }
-                        : playerBuilding,
-                ));
-                this.scene.events.emit('productionCollected', playerBuildingId);
+            const outcome = await collectProduction(villageContext(this.scene), playerBuildingId, production);
+            if (outcome.ok) {
                 if (body.isConnected) this.view.close();
+            } else {
+                villageEvents(this.scene).emit('messageRequested', outcome.message);
+                // Show the job as it stands now, for example the missing storage space.
+                if (body.isConnected) this.showCurrentProduction(production, playerBuildingId);
             }
         } finally {
             this.collectingProduction = false;
@@ -149,7 +125,7 @@ export class ProductionMenuService {
     }
 
     private getMissingStorageSpace(production: BuildingCurrentProduction): number {
-        const inventories: PlayerInventory[] = this.scene.registry.get('playerInventories') || [];
+        const inventories = villageStore(this.scene).get('playerInventories');
         return missingCapacity(inventories, production.quantity);
     }
 
