@@ -29,26 +29,39 @@ To rebuild the geographic assets, see `tools/build_world_map.py` and `tools/worl
 
 ## Project Structure
 
+The code is grouped by game concept (bounded context), and inside each context by layer.
+See `IMPLEMENTATION.md` for the rules between them.
+
 ```
 city_builder-game/
 ├── src/
-│   ├── scenes/           # Phaser game scenes
-│   │   └── GameScene.ts  # Main game scene with isometric map
-│   ├── net/              # Backend API access
-│   │   ├── http.ts       # The one fetch wrapper (cookie auth, ApiError)
-│   │   └── protocol.ts   # Request and response types, mirroring the Go DTOs
+│   ├── contexts/             # One folder per game concept
+│   │   ├── worldMap/         # Continents, regions, village markers (the game's first page)
+│   │   ├── villageMap/       # A village's terrain: loading and drawing it
+│   │   ├── construction/     # Placing, removing and clicking buildings
+│   │   ├── production/       # Starting and collecting production
+│   │   ├── storage/          # Items, stock and storage capacity
+│   │   ├── population/       # Housing and population balance
+│   │   ├── roads/            # Roads (loaded, not drawn yet)
+│   │   └── player/           # The signed-in player
+│   │       # each with domain/ (rules), api/ (server calls), application/ (use cases), ui/
+│   ├── game/                 # Composition root: main.ts (entry), GameScene, layers, toolbar
+│   ├── shared/               # Footprint, typed village store and events, Outcome, MenuView
+│   ├── net/
+│   │   ├── http.ts           # The one fetch wrapper (cookie auth, ApiError)
+│   │   └── protocol.ts       # Request and response types, mirroring the Go DTOs
 │   ├── render/
-│   │   └── isoProjection.ts # Tile <-> isometric pixel conversion
-│   ├── services/         # Service layer, calls the API through net/http.ts
-│   ├── types/            # TypeScript type definitions
-│   │   └── index.ts      # Shared interfaces
-│   ├── index.html        # HTML template
-│   └── main.ts           # Game entry point
-├── dist/                 # Build output (generated)
-├── package.json          # Project dependencies
-├── tsconfig.json         # TypeScript configuration
-├── webpack.config.js     # Webpack build configuration
-└── .eslintrc.json        # ESLint configuration
+│   │   └── isoProjection.ts  # Tile <-> isometric pixel conversion, tile frame size
+│   ├── configuration/        # API and CDN URLs
+│   ├── testing/              # Test helpers (not bundled)
+│   ├── assets/               # world-map/ and portal/ artwork and styles
+│   └── index.html            # HTML template
+├── tools/                    # build_world_map.py: rebuilds the World Map geography
+├── dist/                     # Build output (generated)
+├── package.json
+├── tsconfig.json
+├── webpack.config.js
+└── .eslintrc.json            # Lint rules, including the layer boundaries
 ```
 
 ## Setup
@@ -75,7 +88,7 @@ npm run dev
 The game can be started by calling the `startCityBuilderGame` function with the required configuration:
 
 ```typescript
-import { startGame } from './src/main';
+import { startGame } from './src/game/main';
 
 // Start the game with player info
 startGame({
@@ -114,36 +127,18 @@ When embedding in a web application:
 
 ## Backend API
 
-The game expects the backend to provide the following endpoint:
-
-### GET /api/map
-
-Returns isometric map data with the following structure:
-
-```typescript
-{
-  width: number,      // Map width in tiles
-  height: number,     // Map height in tiles
-  tiles: [
-    {
-      x: number,           // Tile X coordinate
-      y: number,           // Tile Y coordinate
-      tileType: string,    // Type: 'grass', 'water', 'dirt', 'road'
-      buildingId?: string  // Optional building ID if tile has a building
-    }
-  ]
-}
-```
-
-**Authentication**: The request includes the authentication cookie set by the backend at login.
-
-**Fallback**: If the backend is unavailable, the game will use a default 10x10 grass map for testing.
+The game talks REST to `city_builder-api`, which owns all game state. Every request and
+response type is in `src/net/protocol.ts`, next to the name of the Go struct it mirrors:
+change both together. Requests go through `src/net/http.ts`, which sends the session
+cookie (`credentials: 'include'`) and turns refusals into `ApiError`.
 
 ## Game Controls
 
 - **Mouse Drag**: Pan the camera around the map
 - **Mouse Wheel**: Zoom in/out
-- **Click**: Interact with tiles (future feature)
+- **Build**: choose a building, then left-click to place it; right-click or ESC cancels
+- **Remove**: click a building to remove it; ESC cancels
+- **Click a building**: open its storage or production menu
 
 ## Development
 
@@ -152,8 +147,9 @@ Returns isometric map data with the following structure:
 - `npm run build` - Build for production
 - `npm run dev` - Start development server with hot reload
 - `npm run watch` - Build in watch mode
-- `npm run lint` - Run ESLint
-- `npm run type-check` - Run TypeScript type checking
+- `npm run lint` - Run ESLint (including the layer boundaries)
+- `npm run type-check` - Run TypeScript type checking (`npm run typecheck` works too)
+- `npm test -- --run` - Run the unit tests once (vitest)
 
 ### Development Mode
 
