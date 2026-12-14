@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { GameScene } from './scenes/GameScene';
 import { GameConfig } from './types';
-import { MapService } from './services/MapService';
+import { MapService } from './contexts/villageMap/api/MapService';
 import { mountWorldMap } from './contexts/worldMap/ui/worldMap';
 import { PlayerService } from './services/PlayerService';
 

@@ -1,8 +1,10 @@
-import {tileToIso} from "../render/isoProjection";
-import {mapTextureKey, TILE_FRAME_WIDTH} from "../constants/constants";
-import {villageStore} from "../application/villageStore";
-import {villageEvents} from "../application/villageEvents";
-import type { Terrain } from '../net/protocol';
+import {tileToIso, TILE_FRAME_WIDTH} from "../../../render/isoProjection";
+import {villageStore} from "../../../application/villageStore";
+import {villageEvents} from "../../../application/villageEvents";
+import type { Terrain } from '../../../net/protocol';
+
+/** Texture key of a village map's tile sheet. */
+export const mapTextureKey = (mapId: number): string => `map_${mapId}`;
 
 export class MapRenderer {
     constructor(

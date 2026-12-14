@@ -1,12 +1,12 @@
 import Phaser from 'phaser';
-import { MapService } from '../services/MapService';
+import { MapService } from '../contexts/villageMap/api/MapService';
 import { ImagePreloadingService } from '../services/ImagePreloadingService';
 import { BuildingService } from '../contexts/construction/api/BuildingService';
 import { ItemService } from '../contexts/storage/api/ItemService';
 import { RoadService } from '../services/RoadService';
 import { refreshPopulation } from '../contexts/population/application/population';
 import Layer = Phaser.GameObjects.Layer;
-import {MapRenderer} from "../renders/MapRenderer";
+import {MapRenderer} from "../contexts/villageMap/ui/MapRenderer";
 import {BuildingRenderer} from "../contexts/construction/ui/BuildingRenderer";
 import {villageStore} from "../application/villageStore";
 import type { GameMap, Item } from '../net/protocol';

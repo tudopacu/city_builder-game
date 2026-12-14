@@ -1,7 +1,9 @@
-import { TILE_FRAME_HEIGHT, TILE_FRAME_WIDTH } from '../constants/constants';
-
 // The only place that converts between grid tiles (x, y) and isometric world pixels.
 // Game rules work in tiles; only rendering and pointer input use pixels.
+
+/** Size of one frame in a map's tile sheet, in pixels. */
+export const TILE_FRAME_WIDTH = 64;
+export const TILE_FRAME_HEIGHT = 64;
 
 const HALF_W = TILE_FRAME_WIDTH / 2;
 const HALF_H = TILE_FRAME_HEIGHT / 2;

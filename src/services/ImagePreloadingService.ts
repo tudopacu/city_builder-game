@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { mapTextureKey, TILE_FRAME_HEIGHT, TILE_FRAME_WIDTH } from "../constants/constants";
+import { TILE_FRAME_HEIGHT, TILE_FRAME_WIDTH } from "../render/isoProjection";
+import { mapTextureKey } from "../contexts/villageMap/ui/MapRenderer";
 import {CONFIG} from "../configuration";
 import {villageStore} from "../application/villageStore";
 

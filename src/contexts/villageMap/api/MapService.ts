@@ -1,5 +1,5 @@
-import { loadOrExplain } from '../net/http';
-import { GameMap, GetFirstMapResponse, GetMapResponse, MapSummary } from '../net/protocol';
+import { loadOrExplain } from '../../../net/http';
+import { GameMap, GetFirstMapResponse, GetMapResponse, MapSummary } from '../../../net/protocol';
 
 // The village map calls to the API.
 export class MapService {

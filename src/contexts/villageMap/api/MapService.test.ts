@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CONFIG } from '../configuration';
-import { jsonResponse, stubFetch } from '../testing/fetchStub';
+import { CONFIG } from '../../../configuration';
+import { jsonResponse, stubFetch } from '../../../testing/fetchStub';
 import { MapService } from './MapService';
 
 describe('MapService', () => {
