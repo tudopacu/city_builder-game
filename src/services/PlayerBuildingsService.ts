@@ -9,6 +9,10 @@ import {BuildingService} from "./BuildingService";
 import {ItemService} from "./ItemService";
 import {PlayerInventory} from "../models/PlayerInventory";
 import {PopulationService, SHOW_MESSAGE_EVENT} from "./PopulationService";
+import {Footprint, footprintWithFrontCorner} from "../shared/footprint";
+import {canAfford} from "../domain/storage";
+import {canSupport, populationCost} from "../domain/population";
+import {describePlacementProblem, isStorage, PlacementProblem, placementProblem} from "../domain/construction";
 
 // SVG data URL for a red X cursor (32x32, hotspot at center 16,16)
 const REMOVE_CURSOR =
@@ -21,7 +25,10 @@ export class PlayerBuildingsService {
 
     private buildingPreview: Phaser.GameObjects.Image | null = null;
     private buildingOverlay: Phaser.GameObjects.Rectangle | null = null;
-    private isValidPlacement = false;
+    // Why the building cannot go where the preview is, or null when it can.
+    private placementIssue: PlacementProblem | null = null;
+    // Where the building would go: the cursor marks the front tile of the footprint.
+    private previewFootprint: Footprint | null = null;
     private currentBuildingId = 1;
     private currentBuildingName = '';
     private currentBuildingWidth = 1;
@@ -39,7 +46,7 @@ export class PlayerBuildingsService {
     private PREVIEW_ALPHA = 0.7;
 
     private get map(): GameMap | null {
-        return this.scene.registry.get("map") || [];
+        return this.scene.registry.get("map") ?? null;
     }
 
     constructor(
@@ -83,7 +90,7 @@ export class PlayerBuildingsService {
             } else if (!this.buildingRemoveMode && Number.isInteger(playerBuildingId) && playerBuildingId > 0) {
                 const playerBuildings: PlayerBuilding[] = this.scene.registry.get('playerBuildings') || [];
                 const clickedBuilding = playerBuildings.find(building => building.id === playerBuildingId);
-                if (clickedBuilding?.building.building_category.toLowerCase().includes('storage')) {
+                if (clickedBuilding && isStorage(clickedBuilding.building)) {
                     this.scene.events.emit('buildingStorageClicked', playerBuildingId);
                 } else {
                     this.scene.events.emit('buildingProductionClicked', playerBuildingId);
@@ -107,6 +114,8 @@ export class PlayerBuildingsService {
 
     private exitBuildingPlacementMode(): void {
         this.buildingPlacementMode = false;
+        this.previewFootprint = null;
+        this.placementIssue = null;
 
         // Clean up preview and overlay
         if (this.buildingPreview) {
@@ -140,27 +149,9 @@ export class PlayerBuildingsService {
 
             // Remove from the playerBuildings registry
             const playerBuildings: PlayerBuilding[] = this.scene.registry.get("playerBuildings") || [];
-            const removed = playerBuildings.find(b => b.id === playerBuildingId);
+            // Tile clicks look buildings up in this list, so its tiles are free again.
             const updated = playerBuildings.filter(b => b.id !== playerBuildingId);
             this.scene.registry.set("playerBuildings", updated);
-
-            // Clear player_building_id from the occupied tiles in the live map
-            const liveMap: GameMap | null = this.scene.registry.get("map");
-            if (liveMap && removed) {
-                for (let dx = 0; dx < removed.building.width; dx++) {
-                    for (let dy = 0; dy < removed.building.length; dy++) {
-                        const tileX = removed.x - dx;
-                        const tileY = removed.y - dy;
-                        const tileIndex = liveMap.terrains.findIndex(t => t.x === tileX && t.y === tileY);
-                        if (tileIndex !== -1) {
-                            liveMap.terrains[tileIndex] = {
-                                ...liveMap.terrains[tileIndex],
-                                player_building_id: null,
-                            };
-                        }
-                    }
-                }
-            }
 
             // Removing a building releases its population, or removes the population
             // a housing building provided.
@@ -198,17 +189,22 @@ export class PlayerBuildingsService {
             this.buildingPreview.setPosition(isoCoords.isoX, isoCoords.isoY);
         }
 
-        // Check if placement is valid
-        this.isValidPlacement = this.areTilesValid(
-            tilePos.x,
-            tilePos.y,
+        // The sprite stands on the cursor tile and covers the tiles behind it,
+        // so that is the footprint to check and to send.
+        this.previewFootprint = footprintWithFrontCorner(
+            tilePos,
             this.currentBuildingWidth,
             this.currentBuildingHeight
         );
 
+        // Only the player's own buildings are loaded, so the server may still refuse.
+        const playerBuildings: PlayerBuilding[] = this.scene.registry.get("playerBuildings") || [];
+        this.placementIssue = placementProblem(this.previewFootprint, this.map?.terrains ?? [], playerBuildings);
+        const isValidPlacement = this.placementIssue === null;
+
         // Create or update overlay
         if (!this.buildingOverlay) {
-            const overlayColor = this.isValidPlacement ? 0x00ff00 : 0xff0000;
+            const overlayColor = isValidPlacement ? 0x00ff00 : 0xff0000;
             this.buildingOverlay = this.scene.add.rectangle(
                 isoCoords.isoX,
                 isoCoords.isoY - this.OVERLAY_OFFSET_Y,
@@ -221,7 +217,7 @@ export class PlayerBuildingsService {
             this.buildingOverlay.setDepth(9999); // Just below building preview
             this.worldLayer.getLayer().add(this.buildingOverlay);
         } else {
-            const overlayColor = this.isValidPlacement ? 0x00ff00 : 0xff0000;
+            const overlayColor = isValidPlacement ? 0x00ff00 : 0xff0000;
             this.buildingOverlay.setPosition(isoCoords.isoX, isoCoords.isoY - this.OVERLAY_OFFSET_Y);
             this.buildingOverlay.setFillStyle(overlayColor, this.OVERLAY_ALPHA);
         }
@@ -247,68 +243,17 @@ export class PlayerBuildingsService {
         return result.playerBuildingId;
     }
 
-    private areTilesValid(startX: number, startY: number, width: number, height: number): boolean {
-        if (!this.map || !this.map.terrains) {
-            return false;
-        }
-
-        // Check all tiles that the building would occupy
-        for (let dx = 0; dx < width; dx++) {
-            for (let dy = 0; dy < height; dy++) {
-                const tileX = startX + dx;
-                const tileY = startY + dy;
-
-                // Find the tile at this position
-                const tile = this.map.terrains.find(t => t.x === tileX && t.y === tileY);
-
-                if (!tile) {
-                    // Tile doesn't exist (out of bounds)
-                    return false;
-                }
-
-                // Check if tile type is grass or dirt
-                if (tile.type !== 'grass' && tile.type !== 'dirt') {
-                    return false;
-                }
-            }
-        }
-
-        // Check if the building overlaps with any existing buildings
-        return !this.checkBuildingOverlap(startX, startY, width, height);
-    }
-
-    private checkBuildingOverlap(startX: number, startY: number, width: number, height: number): boolean {
-        // Check if any tile of the new building overlaps with existing buildings
-        for (const existingBuilding of this.scene.registry.get("playerBuildings") || []) {
-            const existingX = existingBuilding.x;
-            const existingY = existingBuilding.y;
-            const existingWidth = existingBuilding.building.width;
-            const existingHeight = existingBuilding.building.length;
-
-            // Check each tile of the new building to see if it overlaps with the existing building
-            for (let dx = 0; dx < width; dx++) {
-                for (let dy = 0; dy < height; dy++) {
-                    const newTileX = startX + dx;
-                    const newTileY = startY + dy;
-
-                    // Check if this tile is within the existing building's area
-                    if (newTileX >= existingX && newTileX < existingX + existingWidth &&
-                        newTileY >= existingY && newTileY < existingY + existingHeight) {
-                        return true; // Tile overlap detected
-                    }
-                }
-            }
-        }
-
-        return false; // No overlap
-    }
-
     private async placeBuildingAtMouse(input: Phaser.Input.InputPlugin): Promise<void> {
         // Update the preview one more time to ensure we have the latest state
         this.updateBuildingPreview(input.activePointer);
 
         const mapId = this.map?.id;
-        if (!this.isValidPlacement || !this.buildingPreview || !mapId) {
+        const footprint = this.previewFootprint;
+        if (!this.buildingPreview || !mapId || !footprint) {
+            return;
+        }
+        if (this.placementIssue) {
+            this.scene.events.emit(SHOW_MESSAGE_EVENT, describePlacementProblem(this.placementIssue));
             return;
         }
 
@@ -325,15 +270,8 @@ export class PlayerBuildingsService {
             return;
         }
 
-        // Get the current tile position
-        const worldPoint = this.worldCamera.getWorldPoint(
-            input.activePointer.x,
-            input.activePointer.y
-        );
-        const tilePos = isoToTile(worldPoint.x, worldPoint.y);
-
         // Send POST request to backend
-        const createdPlayerBuildingId = await this.sendBuildingToBackend(tilePos.x, tilePos.y);
+        const createdPlayerBuildingId = await this.sendBuildingToBackend(footprint.x, footprint.y);
 
         if (createdPlayerBuildingId !== null) {
             this.scene.registry.set('playerInventories',
@@ -351,32 +289,13 @@ export class PlayerBuildingsService {
                     building_category: '',
                 },
                 level: 1,
-                x: tilePos.x,
-                y: tilePos.y,
+                x: footprint.x,
+                y: footprint.y,
                 building_current_production: null,
             };
 
-            // Register in registry so overlap checking is aware of the new building
+            // Register in registry so overlap checks and tile clicks know the new building
             this.scene.registry.get("playerBuildings")?.push(newPlayerBuilding);
-
-            // Stamp player_building_id onto the occupied tiles in the live map so
-            // click events can detect the building without a page reload.
-            const liveMap: GameMap | null = this.scene.registry.get("map");
-            if (liveMap) {
-                for (let dx = 0; dx < newPlayerBuilding.building.width; dx++) {
-                    for (let dy = 0; dy < newPlayerBuilding.building.length; dy++) {
-                        const tileX = newPlayerBuilding.x - dx;
-                        const tileY = newPlayerBuilding.y - dy;
-                        const tileIndex = liveMap.terrains.findIndex(t => t.x === tileX && t.y === tileY);
-                        if (tileIndex !== -1) {
-                            liveMap.terrains[tileIndex] = {
-                                ...liveMap.terrains[tileIndex],
-                                player_building_id: newPlayerBuilding.id,
-                            };
-                        }
-                    }
-                }
-            }
 
             // Render via RenderService so the building is tracked and interactive
             this.worldLayer.buildingRenderer?.renderBuilding(newPlayerBuilding);
@@ -397,21 +316,16 @@ export class PlayerBuildingsService {
         this.currentBuildingWidth = building.width;
         this.currentBuildingHeight = building.length;
         this.currentBuildingCosts = building.costs || [];
-        this.currentBuildingPopulationCost = PopulationService.getCost(building);
+        this.currentBuildingPopulationCost = populationCost(building);
     }
 
     private hasPopulationForCurrentBuilding(): boolean {
-        const population = PopulationService.getCurrent(this.scene);
         // Unknown population (failed read) does not block: the backend decides.
-        return this.currentBuildingPopulationCost <= 0 || population === null ||
-            population.available >= this.currentBuildingPopulationCost;
+        return canSupport(PopulationService.getCurrent(this.scene), this.currentBuildingPopulationCost);
     }
 
     private canAffordCurrentBuilding(): boolean {
         const inventories: PlayerInventory[] = this.scene.registry.get('playerInventories') || [];
-        return this.currentBuildingCosts.every(cost => {
-            const available = ItemService.getAvailableQuantity(cost.item_id, inventories);
-            return available >= cost.quantity;
-        });
+        return canAfford(this.currentBuildingCosts, inventories);
     }
 }

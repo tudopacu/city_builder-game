@@ -1,16 +1,8 @@
 import type Phaser from 'phaser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CONFIG } from '../configuration';
-import { BuildingWithDetails } from '../net/protocol';
 import { jsonResponse, silenceConsoleErrors, stubFetch } from '../testing/fetchStub';
 import { POPULATION_CHANGED_EVENT, PopulationService } from './PopulationService';
-
-function building(populationCost: number, populationCapacity = 0): BuildingWithDetails {
-    return {
-        id: 1, name: 'Hut', image_url: '', description: '', width: 1, length: 1, building_category: 'Housing',
-        population_cost: populationCost, population_capacity: populationCapacity, costs: [], productions: [],
-    };
-}
 
 // The parts of a Phaser scene that PopulationService uses.
 function fakeScene() {
@@ -57,21 +49,6 @@ describe('PopulationService', () => {
 
             stubFetch(new TypeError('network down'));
             expect(await PopulationService.getPopulation(4)).toBeNull();
-        });
-    });
-
-    describe('building checks', () => {
-        it('reads the population a building uses and provides', () => {
-            expect(PopulationService.getCost(building(3))).toBe(3);
-            expect(PopulationService.getCapacity(building(0, 5))).toBe(5);
-        });
-
-        it('allows a building when its cost fits, it costs nothing, or the population is unknown', () => {
-            const population = { total: 10, used: 7, available: 3 };
-            expect(PopulationService.hasEnoughFor(building(3), population)).toBe(true);
-            expect(PopulationService.hasEnoughFor(building(4), population)).toBe(false);
-            expect(PopulationService.hasEnoughFor(building(0), { total: 0, used: 0, available: 0 })).toBe(true);
-            expect(PopulationService.hasEnoughFor(building(4), null)).toBe(true);
         });
     });
 

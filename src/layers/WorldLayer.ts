@@ -9,7 +9,6 @@ import Layer = Phaser.GameObjects.Layer;
 import {Item} from "../models/Item";
 import {MapRenderer} from "../renders/MapRenderer";
 import {BuildingRenderer} from "../renders/BuildingRenderer";
-import {PlayerBuilding} from "../models/PlayerBuilding";
 import {GameMap} from "../models/GameMap";
 
 export class WorldLayer {
@@ -48,7 +47,7 @@ export class WorldLayer {
     const map = this.selectedMap ?? await this.loadFirstMap();
     await this.loadRoads(map.id);
     await this.loadPlayerBuildings(map.id);
-    this.enrichMap(map);
+    this.scene.registry.set("map", map);
     await this.loadPlayerInventories(map.id);
     await PopulationService.refresh(this.scene, map.id);
 
@@ -87,41 +86,6 @@ export class WorldLayer {
 
   private async loadRoads(mapId: number): Promise<void> {
     this.scene.registry.set("roads", await RoadService.getRoads(mapId));
-  }
-
-  private enrichMap(map: GameMap) {
-    const playerBuildings: PlayerBuilding[] = this.scene.registry.get("playerBuildings") || [];
-
-    playerBuildings.forEach(playerBuilding => {
-      if (!playerBuilding.id) {
-        console.warn(`PlayerBuilding ID is undefined for building at (${playerBuilding.x}, ${playerBuilding.y})`);
-        return;
-      }
-
-      for (let dx = 0; dx < playerBuilding.building.width; dx++) {
-         for (let dy = 0; dy < playerBuilding.building.length; dy++) {
-          const tileX = playerBuilding.x - dx;
-          const tileY = playerBuilding.y - dy;
-
-          if (tileX < 0 || tileY < 0) {
-            throw new Error(`Building at position (${playerBuilding.x}, ${playerBuilding.y}) extends into negative coordinates at (${tileX}, ${tileY})`);
-          }
-
-          const tileIndex = map.terrains.findIndex(t => t.x === tileX && t.y === tileY);
-
-          if (tileIndex !== -1) {
-            map.terrains[tileIndex] = {
-              ...map.terrains[tileIndex],
-              player_building_id: playerBuilding.id
-            };
-          } else {
-            console.warn(`No terrain found at (${tileX}, ${tileY}) to enrich with playerBuilding ID ${playerBuilding.id}`);
-          }
-        }
-      }
-    });
-
-    this.scene.registry.set("map", map);
   }
 
   public preload(): void {}

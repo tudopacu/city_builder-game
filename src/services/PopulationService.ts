@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { getJson } from '../net/http';
-import { BuildingWithDetails, GetPopulationResponse } from '../net/protocol';
+import { GetPopulationResponse } from '../net/protocol';
 import { Population } from '../models/Population';
 
 export const POPULATION_CHANGED_EVENT = 'populationChanged';
@@ -81,22 +81,6 @@ export class PopulationService {
     // Null means unknown: not loaded yet, or the last read failed.
     static getCurrent(scene: Phaser.Scene): Population | null {
         return scene.registry.get('population') ?? null;
-    }
-
-    // Population a building uses while it exists. Missing means none.
-    static getCost(building: BuildingWithDetails): number {
-        return building.population_cost ?? 0;
-    }
-
-    // Population a housing building adds while it exists. Missing means none.
-    static getCapacity(building: BuildingWithDetails): number {
-        return building.population_capacity ?? 0;
-    }
-
-    // Unknown population does not block building. The backend checks it again anyway.
-    static hasEnoughFor(building: BuildingWithDetails, population: Population | null): boolean {
-        const cost = PopulationService.getCost(building);
-        return cost <= 0 || population === null || population.available >= cost;
     }
 
     private static publish(scene: Phaser.Scene, population: Population | null): void {
