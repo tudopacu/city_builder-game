@@ -18,5 +18,89 @@
     "@typescript-eslint/no-unused-vars": ["error", { "argsIgnorePattern": "^_" }],
     "@typescript-eslint/explicit-function-return-type": "off",
     "@typescript-eslint/no-explicit-any": "warn"
-  }
+  },
+  "overrides": [
+    {
+      "files": ["src/contexts/*/domain/**/*.ts"],
+      "rules": {
+        "@typescript-eslint/no-restricted-imports": ["error", {
+          "paths": [{ "name": "phaser", "message": "Domain rules are plain TypeScript: no Phaser." }],
+          "patterns": [{
+            "group": ["**/api", "**/api/**", "**/application/**", "**/ui/**", "**/game/**", "**/net/**", "**/render/**", "**/configuration", "**/configuration/**"],
+            "message": "A domain module imports only shared/ and other domain modules."
+          }]
+        }]
+      }
+    },
+    {
+      "files": ["src/contexts/*/api/**/*.ts"],
+      "rules": {
+        "@typescript-eslint/no-restricted-imports": ["error", {
+          "paths": [{ "name": "phaser", "message": "API adapters only talk HTTP: no Phaser." }],
+          "patterns": [{
+            "group": ["**/application/**", "**/ui/**", "**/game/**", "**/render/**"],
+            "message": "An api module imports only net/, configuration/, shared/ and domain modules."
+          }]
+        }]
+      }
+    },
+    {
+      "files": ["src/contexts/*/application/**/*.ts"],
+      "rules": {
+        "@typescript-eslint/no-restricted-imports": ["error", {
+          "paths": [{ "name": "phaser", "allowTypeImports": true, "message": "Use cases may name Phaser types, nothing more." }],
+          "patterns": [
+            {
+              "group": ["**/ui/**", "**/game/**", "**/render/**"],
+              "message": "A use case imports only shared/, net/protocol, and domain and api modules."
+            },
+            {
+              "group": ["**/net/http"],
+              "message": "Use cases call the server through an api module."
+            }
+          ]
+        }]
+      }
+    },
+    {
+      "files": ["src/contexts/*/ui/**/*.ts"],
+      "rules": {
+        "@typescript-eslint/no-restricted-imports": ["error", {
+          "patterns": [
+            {
+              "group": ["**/game/**"],
+              "message": "game/ is the composition root: it imports the contexts, not the other way round."
+            },
+            {
+              "group": ["**/net/http"],
+              "message": "UI calls the server through a use case or an api module."
+            }
+          ]
+        }]
+      }
+    },
+    {
+      "files": ["src/shared/**/*.ts"],
+      "rules": {
+        "@typescript-eslint/no-restricted-imports": ["error", {
+          "paths": [{ "name": "phaser", "message": "shared/ is plain TypeScript: no Phaser." }],
+          "patterns": [{
+            "group": ["**/contexts/**", "**/game/**", "**/render/**", "**/net/http"],
+            "message": "shared/ is used by every context, so it depends on none of them (net/protocol types only)."
+          }]
+        }]
+      }
+    },
+    {
+      "files": ["src/net/**/*.ts", "src/render/**/*.ts"],
+      "rules": {
+        "@typescript-eslint/no-restricted-imports": ["error", {
+          "patterns": [{
+            "group": ["**/contexts/**", "**/game/**", "**/shared/**"],
+            "message": "net/ and render/ are infrastructure: they know no context."
+          }]
+        }]
+      }
+    }
+  ]
 }

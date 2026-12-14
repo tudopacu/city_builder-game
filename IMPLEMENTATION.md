@@ -1,159 +1,80 @@
-# Implementation Summary
+# Architecture
 
-## City Builder Game - Complete Implementation
+The game is a Phaser 3 client of `city_builder-api`. The server owns all game state and
+decides every action. The client shows that state, predicts the server's answer so it can
+explain a refusal before sending a request, and sends the player's actions.
 
-This document summarizes the implementation of the city builder game built with Phaser 3 and TypeScript.
+## Contexts
 
-## Requirements Met
+Code is grouped by game concept in `src/contexts/`:
 
-✅ **Player Object at Startup**: The game accepts a player object with `id` and `username` fields
-✅ **Cookie Authentication**: The browser sends the API session cookie set at login
-✅ **Backend Integration**: Makes GET request to `/api/map` to fetch isometric map data
-✅ **Isometric Map**: Renders a diamond-shaped isometric grid with proper coordinate transformation
+| Context | What it covers |
+|---|---|
+| `worldMap` | Continents, historic regions, unlocks and village markers. The game's first page. |
+| `villageMap` | A village's terrain: loading the map and drawing its tiles. |
+| `construction` | Building types, footprints, placement rules, placing, removing, clicking buildings. |
+| `production` | Recipes, production jobs, when a job is ready, starting and collecting. |
+| `storage` | Items, stock and free storage capacity, what a building costs. |
+| `population` | Housing and the population balance (unknown never blocks: the server decides). |
+| `roads` | Roads of a village. Loaded, not drawn yet. |
+| `player` | The signed-in player. |
 
-## Architecture
+The server's words (for example `/maps/atlas` and `atlas_longitude`) stay as they are in
+`src/net/protocol.ts`, even where the client uses other names.
 
-### Entry Point (`src/main.ts`)
-- Exports `startGame()` function to initialize the game
-- Accepts `GameConfig` with player info
-- Creates Phaser game instance with custom scene
-- Opens the World Map and starts Phaser when the player enters a village
+## Layers
 
-### Game API requests
-- Handles backend communication with cookie-based authentication
-- Fetches map data from backend API endpoint
-- Provides fallback demo data when backend is unavailable
-- Uses `credentials: 'include'` for cookie transmission
+Each context has the folders it needs:
 
-### Game Scene (`src/scenes/GameScene.ts`)
-- Main Phaser scene that renders the isometric map
-- Fetches map data on scene creation
-- Renders diamond-shaped isometric tiles using coordinate transformation:
-  - `isoX = (x - y) * (tileWidth / 2)`
-  - `isoY = (x + y) * (tileHeight / 2)`
-- Displays player username in top-left corner
-- Interactive camera controls:
-  - Mouse drag to pan
-  - Mouse wheel to zoom
+- `domain/`: plain TypeScript rules, such as `placementProblem`, `canAfford`, `canSupport`
+  and `isReady`. Each one says which server rule it mirrors. No Phaser, no HTTP. Unit tested.
+- `api/`: the context's server calls (`*Service` classes over `net/http.ts`).
+- `application/`: use cases (`placeBuilding`, `removeBuilding`, `startProduction`,
+  `collectProduction`, `refreshPopulation`). A use case checks what the client can know,
+  calls the server, stores the server's answer in the village store and emits a domain
+  event. It returns an `Outcome`: a value, or a message for the player.
+- `ui/`: Phaser renderers, input controllers and DOM menus. They show state, listen to
+  events and call use cases.
 
-### Type Definitions (`src/types/index.ts`)
-- `Player`: Player information interface
-- `MapTile`: Individual tile data
-- `IsometricMapData`: Complete map data structure
-- `GameConfig`: Game initialization configuration
+Outside the contexts:
 
-## Build System
+- `game/`: the composition root. `main.ts` (webpack entry), `GameScene`, the world and HUD
+  layers, the village toolbar, and `villageContext.ts`, which builds the one `VillageContext`
+  that the scene hands to the UI.
+- `shared/`: what every context uses. `Footprint`, the typed village store over
+  `scene.registry`, the typed event bus over `scene.events`, `VillageContext` and `Outcome`,
+  and the DOM `MenuView`.
+- `net/` (HTTP and wire types), `render/` (isometric projection), `configuration/`,
+  `testing/` (test helpers).
 
-- **TypeScript**: Full type safety with strict mode enabled
-- **Webpack**: Bundles code and assets for production
-- **ESLint**: Code quality and style checking
-- **Development Server**: Hot reload for rapid development
+## Dependency rules
 
-## Testing
+`.eslintrc.json` enforces these with `@typescript-eslint/no-restricted-imports`:
 
-All components have been tested:
-- ✅ TypeScript compilation passes
-- ✅ ESLint validation passes
-- ✅ Production build successful
-- ✅ Development server runs correctly
-- ✅ Game renders isometric map
-- ✅ Player info displays correctly
-- ✅ API call to backend executed (with proper fallback)
-- ✅ Camera controls functional
+| Folder | May import |
+|---|---|
+| `contexts/*/domain` | `shared/`, other `domain/` modules |
+| `contexts/*/api` | `net/`, `configuration/`, `shared/`, `domain/` |
+| `contexts/*/application` | `domain/`, `api/`, `shared/`, `net/protocol` types, Phaser types |
+| `contexts/*/ui` | anything except `game/` and `net/http` |
+| `shared/` | `net/protocol` types only |
+| `net/`, `render/` | no context, `game/` or `shared/` |
+| `game/` | everything |
 
-## API Contract
+A context may use another context's module of the same or a lower layer. For example,
+construction rules use storage and population rules, and the place use case reloads storage
+through storage's API.
 
-### Backend Endpoint Expected
+## Events
 
-**GET** `/api/map`
+Input events (`tileClicked`, `buildingClicked`) and UI intents, which end in `Requested`
+(`buildMenuRequested`, `placementRequested`, `productionMenuRequested`, ...), come from the
+UI. Domain events say what happened (`buildingPlaced`,
+`buildingRemoved`, `populationChanged`, `productionStarted`, `productionCollected`). The full
+list with payload types is `VillageEvents` in `src/shared/villageEvents.ts`.
 
-**Headers:**
-- Cookie: `auth_token=<session cookie>`
-
-**Response:**
-```json
-{
-  "width": 10,
-  "height": 10,
-  "tiles": [
-    {
-      "x": 0,
-      "y": 0,
-      "tileType": "grass",
-      "buildingId": "optional-building-id"
-    }
-  ]
-}
-```
-
-**Tile Types Supported:**
-- `grass` (green)
-- `water` (blue)
-- `dirt` (brown)
-- `road` (gray)
-
-## Integration Example
-
-```typescript
-// Import the start function
-import { startGame } from './src/main';
-
-// Initialize the game
-const game = startGame({
-  player: {
-    id: 'user-123',
-    username: 'PlayerName'
-  }
-});
-```
-
-Or via the global window function:
-```javascript
-window.startCityBuilderGame({
-  player: { id: 123, username: 'Player' }
-});
-```
-
-## Files Created
-
-**Configuration:**
-- `package.json` - Dependencies and scripts
-- `tsconfig.json` - TypeScript compiler configuration
-- `webpack.config.js` - Build configuration
-- `.eslintrc.json` - Linting rules
-- `.gitignore` - Git ignore patterns
-
-**Source Code:**
-- `src/main.ts` - Entry point
-- `src/scenes/GameScene.ts` - Game scene
-- `src/net/http.ts` - API client
-- `src/net/protocol.ts` - API request and response types
-- `src/types/index.ts` - Type definitions
-- `src/index.html` - HTML template
-
-**Documentation:**
-- `README.md` - Comprehensive documentation
-- `example.html` - Integration example
-- `IMPLEMENTATION.md` - This file
-
-## Commands
+## Checks
 
 ```bash
-npm install          # Install dependencies
-npm run build        # Build for production
-npm run dev          # Start development server
-npm run watch        # Watch mode for development
-npm run type-check   # TypeScript type checking
-npm run lint         # ESLint validation
+npm run type-check && npm run lint && npm test -- --run && npm run build
 ```
-
-## Next Steps (Future Enhancements)
-
-Potential improvements for future versions:
-- Add tile selection and building placement
-- Implement multiplayer support
-- Add save/load functionality
-- Create sprite-based graphics instead of vector rendering
-- Add sound effects and music
-- Implement resource management
-- Add UI panels for game controls

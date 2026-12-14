@@ -1,7 +1,7 @@
 import { EventEmitter } from 'node:events';
-import { VillageContext } from '../application/villageContext';
-import { Emitter, VillageEventBus, VillageEventName } from '../application/villageEvents';
-import { VillageState, VillageStore } from '../application/villageStore';
+import { VillageContext } from '../shared/villageContext';
+import { Emitter, VillageEventBus, VillageEventName } from '../shared/villageEvents';
+import { VillageState, VillageStore } from '../shared/villageStore';
 
 // A use-case context backed by plain maps instead of a Phaser scene. Not part of the game bundle.
 export function testVillageContext(state: Partial<VillageState> = {}, now = Date.parse('2026-12-14T10:00:00Z')) {
