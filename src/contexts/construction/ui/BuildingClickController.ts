@@ -1,8 +1,9 @@
 import Phaser from "phaser";
-import {villageStore} from "../application/villageStore";
-import {isStorage} from "../domain/construction";
-import {villageEvents} from "../application/villageEvents";
-import {villageContext} from "../application/villageContext";
+import {villageStore} from "../../../application/villageStore";
+import {buildingAt, isStorage} from "../domain/construction";
+import type {Terrain} from "../../../net/protocol";
+import {villageEvents} from "../../../application/villageEvents";
+import {villageContext} from "../../../application/villageContext";
 import {removeBuilding} from "../application/construction";
 
 // SVG data URL for a red X cursor (32x32, hotspot at center 16,16)
@@ -14,7 +15,8 @@ const REMOVE_CURSOR =
 
 /**
  * What a click on a building does: in remove mode it removes the building,
- * otherwise it opens the storage menu or the production menu.
+ * otherwise it opens the storage menu or the production menu. A click on any
+ * tile a building covers counts as a click on that building.
  */
 export class BuildingClickController {
 
@@ -30,6 +32,13 @@ export class BuildingClickController {
         villageEvents(this.scene).on('removeModeRequested', () => {
             this.removeMode = true;
             this.scene.input.setDefaultCursor(REMOVE_CURSOR);
+        });
+
+        villageEvents(this.scene).on('tileClicked', (tile: Terrain) => {
+            const playerBuildingId = buildingAt(villageStore(this.scene).get('playerBuildings'), tile);
+            if (playerBuildingId !== null) {
+                villageEvents(this.scene).emit('buildingClicked', playerBuildingId);
+            }
         });
 
         villageEvents(this.scene).on('buildingClicked', (playerBuildingId: number) => {

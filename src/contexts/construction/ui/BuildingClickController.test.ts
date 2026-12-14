@@ -2,14 +2,14 @@ import { EventEmitter } from 'node:events';
 import type Phaser from 'phaser';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { removeBuilding } from '../application/construction';
-import { failed, succeeded } from '../application/villageContext';
+import { failed, succeeded } from '../../../application/villageContext';
 import { BuildingClickController } from './BuildingClickController';
 
 // The removal itself is tested with the use case; here only what the click does.
 vi.mock('../application/construction', () => ({ removeBuilding: vi.fn() }));
 
-const storage = { id: 3, building: { id: 2, name: 'Barn', building_category: 'Storage' } };
-const farm = { id: 4, building: { id: 5, name: 'Farm', building_category: 'Production' } };
+const storage = { id: 3, x: 0, y: 0, building: { id: 2, name: 'Barn', width: 1, length: 1, building_category: 'Storage' } };
+const farm = { id: 4, x: 2, y: 2, building: { id: 5, name: 'Farm', width: 2, length: 2, building_category: 'Production' } };
 
 // The parts of a Phaser scene that a BuildingClickController uses.
 function fakeScene() {
@@ -28,7 +28,9 @@ function fakeScene() {
         events.on(name, (...args: unknown[]) => emitted.push([name, ...args]));
     }
     const click = (id: number) => events.emit('buildingClicked', id);
-    return { controller, events, emitted, keys, cursors, click };
+    const clickTile = (x: number, y: number) =>
+        events.emit('tileClicked', { tile_id: 1, x, y, type: 'grass', walkable: true, set_x: 0, set_y: 0 });
+    return { controller, events, emitted, keys, cursors, click, clickTile };
 }
 
 describe('BuildingClickController', () => {
@@ -41,6 +43,21 @@ describe('BuildingClickController', () => {
         click(3);
         click(4);
         expect(emitted).toEqual([['storageMenuRequested', 3], ['productionMenuRequested', 4]]);
+    });
+
+    it('opens the building that covers a clicked tile', () => {
+        const { emitted, clickTile } = fakeScene();
+        clickTile(3, 3);
+        clickTile(2, 2);
+        clickTile(0, 0);
+        expect(emitted).toEqual([['productionMenuRequested', 4], ['productionMenuRequested', 4], ['storageMenuRequested', 3]]);
+    });
+
+    it('does nothing for a free tile', () => {
+        const { emitted, clickTile } = fakeScene();
+        clickTile(1, 1);
+        clickTile(4, 2);
+        expect(emitted).toEqual([]);
     });
 
     it('ignores ids that are not building ids', () => {

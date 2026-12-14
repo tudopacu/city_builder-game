@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CONFIG } from '../configuration';
-import type { BuildingWithDetails, GameMap, PlayerBuilding } from '../net/protocol';
-import { jsonResponse, silenceConsoleErrors, stubFetch } from '../testing/fetchStub';
-import { testVillageContext } from '../testing/villageContext';
+import { CONFIG } from '../../../configuration';
+import type { BuildingWithDetails, GameMap, PlayerBuilding } from '../../../net/protocol';
+import { jsonResponse, silenceConsoleErrors, stubFetch } from '../../../testing/fetchStub';
+import { testVillageContext } from '../../../testing/villageContext';
 import { NOT_ENOUGH_ITEMS, NOT_ENOUGH_POPULATION, placeBuilding, removeBuilding } from './construction';
 
 const map: GameMap = {

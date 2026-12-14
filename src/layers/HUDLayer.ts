@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import {MainMenuService} from "../services/menus/MainMenuService";
 import Layer = Phaser.GameObjects.Layer;
-import {BuildingsMenuService} from "../services/menus/BuildingsMenuService";
+import {BuildingsMenuService} from "../contexts/construction/ui/BuildingsMenuService";
 import {ProductionMenuService} from "../contexts/production/ui/ProductionMenuService";
 import {StorageMenuService} from "../contexts/storage/ui/StorageMenuService";
 import { currentPopulation } from "../contexts/population/application/population";

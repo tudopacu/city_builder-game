@@ -1,4 +1,4 @@
-import { ApiError, getJson, send } from '../net/http';
+import { ApiError, getJson, send } from '../../../net/http';
 import {
     AddBuildingRequest,
     AddPlayerBuildingResponse,
@@ -6,7 +6,7 @@ import {
     GetBuildingsResponse,
     GetPlayerBuildingsResponse,
     PlayerBuilding,
-} from '../net/protocol';
+} from '../../../net/protocol';
 
 export interface AddBuildingResult {
     /** The new player building as the server stored it, or null when nothing was placed. */

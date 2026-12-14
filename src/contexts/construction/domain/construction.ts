@@ -3,7 +3,7 @@
 // city_builder-api/api/services/playerBuildingsService.go); these functions
 // predict its answer so the preview can turn red and say why.
 
-import { cells, contains, Footprint, footprintOf, GridPosition, overlaps } from '../shared/footprint';
+import { cells, contains, Footprint, footprintOf, GridPosition, overlaps } from '../../../shared/footprint';
 
 /** Tile types a building may stand on. Same list as validateTerrainForBuilding. */
 export const BUILDABLE_TILE_TYPES: readonly string[] = ['grass', 'dirt'];

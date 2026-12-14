@@ -3,13 +3,13 @@
 // what happened. The UI only shows the outcome.
 
 import { describePlacementProblem, placementProblem } from '../domain/construction';
-import { canSupport, populationCost } from '../contexts/population/domain/population';
-import { canAfford } from '../contexts/storage/domain/storage';
-import type { BuildingWithDetails, PlayerBuilding } from '../net/protocol';
-import { BuildingService } from '../services/BuildingService';
-import { ItemService } from '../contexts/storage/api/ItemService';
-import type { Footprint } from '../shared/footprint';
-import { failed, Outcome, succeeded, VillageContext } from './villageContext';
+import { canSupport, populationCost } from '../../population/domain/population';
+import { canAfford } from '../../storage/domain/storage';
+import type { BuildingWithDetails, PlayerBuilding } from '../../../net/protocol';
+import { BuildingService } from '../api/BuildingService';
+import { ItemService } from '../../storage/api/ItemService';
+import type { Footprint } from '../../../shared/footprint';
+import { failed, Outcome, succeeded, VillageContext } from '../../../application/villageContext';
 
 export const NOT_ENOUGH_POPULATION = 'Not enough population. Build housing first.';
 export const NOT_ENOUGH_ITEMS = 'You do not have enough items for this building.';

@@ -1,13 +1,13 @@
 import Phaser from "phaser";
-import {isoToTile, tileToIso} from "../render/isoProjection";
-import {WorldLayer} from "../layers/WorldLayer";
+import {isoToTile, tileToIso} from "../../../render/isoProjection";
+import {WorldLayer} from "../../../layers/WorldLayer";
 import Camera = Phaser.Cameras.Scene2D.Camera;
-import {BuildingWithDetails} from "../net/protocol";
-import {villageStore} from "../application/villageStore";
-import {Footprint, footprintWithFrontCorner} from "../shared/footprint";
+import {BuildingWithDetails} from "../../../net/protocol";
+import {villageStore} from "../../../application/villageStore";
+import {Footprint, footprintWithFrontCorner} from "../../../shared/footprint";
 import {describePlacementProblem, PlacementProblem, placementProblem} from "../domain/construction";
-import {villageEvents} from "../application/villageEvents";
-import {villageContext} from "../application/villageContext";
+import {villageEvents} from "../../../application/villageEvents";
+import {villageContext} from "../../../application/villageContext";
 import {placeBuilding} from "../application/construction";
 
 // Building overlay constants
