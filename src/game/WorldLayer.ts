@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { MapService } from '../contexts/villageMap/api/MapService';
-import { ImagePreloadingService } from '../services/ImagePreloadingService';
+import { ImagePreloadingService } from './ImagePreloadingService';
 import { BuildingService } from '../contexts/construction/api/BuildingService';
 import { ItemService } from '../contexts/storage/api/ItemService';
 import { RoadService } from '../contexts/roads/api/RoadService';

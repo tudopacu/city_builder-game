@@ -1,11 +1,11 @@
 import Phaser from 'phaser';
-import { WorldLayer } from '../layers/WorldLayer';
-import { HUDLayer } from '../layers/HUDLayer';
+import { WorldLayer } from './WorldLayer';
+import { HUDLayer } from './HUDLayer';
 import Camera = Phaser.Cameras.Scene2D.Camera;
 import {PlacementController} from "../contexts/construction/ui/PlacementController";
 import {BuildingClickController} from "../contexts/construction/ui/BuildingClickController";
 import type { GameMap, Player } from '../net/protocol';
-import { villageContext } from '../game/villageContext';
+import { villageContext } from './villageContext';
 
 
 export class GameScene extends Phaser.Scene {

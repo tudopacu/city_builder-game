@@ -1,9 +1,9 @@
 import Phaser from 'phaser';
-import { GameScene } from './scenes/GameScene';
-import { GameConfig } from './types';
-import { MapService } from './contexts/villageMap/api/MapService';
-import { mountWorldMap } from './contexts/worldMap/ui/worldMap';
-import { PlayerService } from './contexts/player/api/PlayerService';
+import { GameScene } from './GameScene';
+import { GameConfig } from './GameConfig';
+import { MapService } from '../contexts/villageMap/api/MapService';
+import { mountWorldMap } from '../contexts/worldMap/ui/worldMap';
+import { PlayerService } from '../contexts/player/api/PlayerService';
 
 declare const __webpack_public_path__: string;
 
@@ -56,7 +56,7 @@ export function startGame(config: GameConfig): Phaser.Game {
   return new Phaser.Game(phaserConfig);
 }
 
-export { GameConfig } from './types';
+export { GameConfig } from './GameConfig';
 
 declare global {
   interface Window {

@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
-import { MenuView, menuButton } from '../../shared/ui/MenuView';
-import {villageEvents} from "../../shared/villageEvents";
+import { MenuView, menuButton } from '../shared/ui/MenuView';
+import {villageEvents} from "../shared/villageEvents";
 
 export class MainMenuService {
     constructor(private scene: Phaser.Scene, private view: MenuView) {}

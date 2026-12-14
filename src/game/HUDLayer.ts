@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import {MainMenuService} from "../services/menus/MainMenuService";
+import {MainMenuService} from "./MainMenuService";
 import Layer = Phaser.GameObjects.Layer;
 import {BuildingsMenuService} from "../contexts/construction/ui/BuildingsMenuService";
 import {ProductionMenuService} from "../contexts/production/ui/ProductionMenuService";
