@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { describePlacementProblem, isBuildable, isStorage, placementProblem, TerrainCell } from './construction';
+import { buildingAt, describePlacementProblem, isBuildable, isStorage, placementProblem, TerrainCell } from './construction';
 
 // A 4x4 map: grass everywhere except water at (2, 1) and a rock at (3, 3).
 const terrains: TerrainCell[] = [];
@@ -45,6 +45,14 @@ describe('construction rules', () => {
     it('refuses a footprint that overlaps a standing building', () => {
         expect(placementProblem({ x: 0, y: 1, width: 2, length: 2 }, terrains, [hut]))
             .toEqual({ kind: 'overlap', buildingId: 9 });
+    });
+
+    it('finds the building that stands on a tile', () => {
+        const farm = { id: 4, x: 2, y: 2, building: { width: 2, length: 2 } };
+        expect(buildingAt([hut, farm], { x: 0, y: 2 })).toBe(9);
+        expect(buildingAt([hut, farm], { x: 3, y: 3 })).toBe(4);
+        expect(buildingAt([hut, farm], { x: 1, y: 1 })).toBeNull();
+        expect(buildingAt([], { x: 0, y: 0 })).toBeNull();
     });
 
     it('describes each problem for the player', () => {

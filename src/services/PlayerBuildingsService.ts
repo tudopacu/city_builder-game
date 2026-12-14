@@ -9,7 +9,7 @@ import {BuildingService} from "./BuildingService";
 import {ItemService} from "./ItemService";
 import {PlayerInventory} from "../models/PlayerInventory";
 import {PopulationService, SHOW_MESSAGE_EVENT} from "./PopulationService";
-import {cells, Footprint, footprintOf, footprintWithFrontCorner} from "../shared/footprint";
+import {Footprint, footprintWithFrontCorner} from "../shared/footprint";
 import {canAfford} from "../domain/storage";
 import {canSupport, populationCost} from "../domain/population";
 import {describePlacementProblem, isStorage, PlacementProblem, placementProblem} from "../domain/construction";
@@ -149,23 +149,9 @@ export class PlayerBuildingsService {
 
             // Remove from the playerBuildings registry
             const playerBuildings: PlayerBuilding[] = this.scene.registry.get("playerBuildings") || [];
-            const removed = playerBuildings.find(b => b.id === playerBuildingId);
+            // Tile clicks look buildings up in this list, so its tiles are free again.
             const updated = playerBuildings.filter(b => b.id !== playerBuildingId);
             this.scene.registry.set("playerBuildings", updated);
-
-            // Clear player_building_id from the occupied tiles in the live map
-            const liveMap: GameMap | null = this.scene.registry.get("map");
-            if (liveMap && removed) {
-                for (const cell of cells(footprintOf(removed))) {
-                    const tileIndex = liveMap.terrains.findIndex(t => t.x === cell.x && t.y === cell.y);
-                    if (tileIndex !== -1) {
-                        liveMap.terrains[tileIndex] = {
-                            ...liveMap.terrains[tileIndex],
-                            player_building_id: null,
-                        };
-                    }
-                }
-            }
 
             // Removing a building releases its population, or removes the population
             // a housing building provided.
@@ -308,23 +294,8 @@ export class PlayerBuildingsService {
                 building_current_production: null,
             };
 
-            // Register in registry so overlap checking is aware of the new building
+            // Register in registry so overlap checks and tile clicks know the new building
             this.scene.registry.get("playerBuildings")?.push(newPlayerBuilding);
-
-            // Stamp player_building_id onto the occupied tiles in the live map so
-            // click events can detect the building without a page reload.
-            const liveMap: GameMap | null = this.scene.registry.get("map");
-            if (liveMap) {
-                for (const cell of cells(footprint)) {
-                    const tileIndex = liveMap.terrains.findIndex(t => t.x === cell.x && t.y === cell.y);
-                    if (tileIndex !== -1) {
-                        liveMap.terrains[tileIndex] = {
-                            ...liveMap.terrains[tileIndex],
-                            player_building_id: newPlayerBuilding.id,
-                        };
-                    }
-                }
-            }
 
             // Render via RenderService so the building is tracked and interactive
             this.worldLayer.buildingRenderer?.renderBuilding(newPlayerBuilding);

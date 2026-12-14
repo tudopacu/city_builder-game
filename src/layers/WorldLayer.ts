@@ -9,9 +9,7 @@ import Layer = Phaser.GameObjects.Layer;
 import {Item} from "../models/Item";
 import {MapRenderer} from "../renders/MapRenderer";
 import {BuildingRenderer} from "../renders/BuildingRenderer";
-import {PlayerBuilding} from "../models/PlayerBuilding";
 import {GameMap} from "../models/GameMap";
-import {cells, footprintOf} from "../shared/footprint";
 
 export class WorldLayer {
   private layer!: Layer;
@@ -49,7 +47,7 @@ export class WorldLayer {
     const map = this.selectedMap ?? await this.loadFirstMap();
     await this.loadRoads(map.id);
     await this.loadPlayerBuildings(map.id);
-    this.enrichMap(map);
+    this.scene.registry.set("map", map);
     await this.loadPlayerInventories(map.id);
     await PopulationService.refresh(this.scene, map.id);
 
@@ -88,32 +86,6 @@ export class WorldLayer {
 
   private async loadRoads(mapId: number): Promise<void> {
     this.scene.registry.set("roads", await RoadService.getRoads(mapId));
-  }
-
-  private enrichMap(map: GameMap) {
-    const playerBuildings: PlayerBuilding[] = this.scene.registry.get("playerBuildings") || [];
-
-    playerBuildings.forEach(playerBuilding => {
-      if (!playerBuilding.id) {
-        console.warn(`PlayerBuilding ID is undefined for building at (${playerBuilding.x}, ${playerBuilding.y})`);
-        return;
-      }
-
-      for (const cell of cells(footprintOf(playerBuilding))) {
-        const tileIndex = map.terrains.findIndex(t => t.x === cell.x && t.y === cell.y);
-
-        if (tileIndex !== -1) {
-          map.terrains[tileIndex] = {
-            ...map.terrains[tileIndex],
-            player_building_id: playerBuilding.id
-          };
-        } else {
-          console.warn(`No terrain found at (${cell.x}, ${cell.y}) to enrich with playerBuilding ID ${playerBuilding.id}`);
-        }
-      }
-    });
-
-    this.scene.registry.set("map", map);
   }
 
   public preload(): void {}

@@ -3,7 +3,7 @@
 // city_builder-api/api/services/playerBuildingsService.go); these functions
 // predict its answer so the preview can turn red and say why.
 
-import { cells, Footprint, footprintOf, GridPosition, overlaps } from '../shared/footprint';
+import { cells, contains, Footprint, footprintOf, GridPosition, overlaps } from '../shared/footprint';
 
 /** Tile types a building may stand on. Same list as validateTerrainForBuilding. */
 export const BUILDABLE_TILE_TYPES: readonly string[] = ['grass', 'dirt'];
@@ -69,6 +69,11 @@ export function placementProblem(
 
     const blocking = standing.find(building => overlaps(footprint, footprintOf(building)));
     return blocking ? { kind: 'overlap', buildingId: blocking.id } : null;
+}
+
+/** The id of the building whose footprint covers `position`, or null when the tile is free. */
+export function buildingAt(standing: readonly StandingBuilding[], position: GridPosition): number | null {
+    return standing.find(building => contains(footprintOf(building), position))?.id ?? null;
 }
 
 /** A short message for the player. */
