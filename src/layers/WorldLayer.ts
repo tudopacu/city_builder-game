@@ -74,7 +74,7 @@ export class WorldLayer {
   }
 
   private async loadItems(): Promise<void> {
-    this.scene.registry.set("items",  await ItemService.getItems());
+    villageStore(this.scene).set("items", await ItemService.getItems());
   }
 
   private async loadPlayerInventories(mapId: number): Promise<void> {

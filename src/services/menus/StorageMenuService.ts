@@ -1,8 +1,8 @@
 import Phaser from 'phaser';
 import { MenuView, detail } from './MenuView';
-import { Item } from '../../models/Item';
 import { PlayerBuilding } from '../../models/PlayerBuilding';
 import { PlayerInventory } from '../../models/PlayerInventory';
+import { villageStore } from '../../application/villageStore';
 
 export class StorageMenuService {
 
@@ -22,7 +22,7 @@ export class StorageMenuService {
         if (!building) return;
 
         const inventories: PlayerInventory[] = this.scene.registry.get('playerInventories') || [];
-        const items: Item[] = this.scene.registry.get('items') || [];
+        const items = villageStore(this.scene).get('items');
         const storedItems = inventories
             .filter(inventory => inventory.player_building_id === playerBuildingId)
             .flatMap(inventory => inventory.items || [])
