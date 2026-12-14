@@ -1,11 +1,9 @@
 import Phaser from "phaser";
-import {CONFIG} from "../configuration";
-import {IsometricService} from "./IsometricService";
-import {HALF_H, HALF_W} from "../constants/constants";
+import {isoToTile, tileToIso} from "../render/isoProjection";
 import {GameMap} from "../models/GameMap";
 import {WorldLayer} from "../layers/WorldLayer";
 import Camera = Phaser.Cameras.Scene2D.Camera;
-import {BuildingCost, BuildingData} from "../dto/getBuildingsResponse";
+import {BuildingCost, BuildingWithDetails} from "../net/protocol";
 import {PlayerBuilding} from "../models/PlayerBuilding";
 import {BuildingService} from "./BuildingService";
 import {ItemService} from "./ItemService";
@@ -71,7 +69,7 @@ export class PlayerBuildingsService {
             }
         });
 
-        this.scene.events.on('startBuildingPlacementEvent', (building: BuildingData) => {
+        this.scene.events.on('startBuildingPlacementEvent', (building: BuildingWithDetails) => {
             this.startBuildingPlacement(building);
         });
 
@@ -184,10 +182,10 @@ export class PlayerBuildingsService {
         const worldPoint = this.worldCamera.getWorldPoint(pointer.x, pointer.y);
 
         // Convert world coordinates to tile coordinates
-        const tilePos = this.worldToTile(worldPoint.x, worldPoint.y);
+        const tilePos = isoToTile(worldPoint.x, worldPoint.y);
 
         // Snap to isometric grid
-        const isoCoords = IsometricService.toIsometricCoordinates(tilePos.x, tilePos.y);
+        const isoCoords = tileToIso(tilePos.x, tilePos.y);
 
         // Create or update building preview
         if (!this.buildingPreview) {
@@ -230,56 +228,23 @@ export class PlayerBuildingsService {
     }
 
     private async sendBuildingToBackend(x: number, y: number): Promise<number | null> {
-        try {
-            const mapId = this.map?.id;
-            if (!mapId) {
-                console.error('Map ID is null or undefined.');
-                return null;
-            }
-
-            const response = await fetch(`${CONFIG.backendUrl}/game/add_building`, {
-                method: 'POST',
-                credentials: 'include',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                    map_id: mapId,
-                    building_id: this.currentBuildingId,
-                    x: x,
-                    y: y,
-                }),
-            });
-
-            if (!response.ok) {
-                // Tell the player why the backend refused, for example not enough population.
-                const failure = await response.json().catch(() => null) as { error?: string } | null;
-                if (failure?.error) {
-                    this.scene.events.emit(SHOW_MESSAGE_EVENT, failure.error);
-                }
-                return null;
-            }
-
-            if (response.status === 204) {
-                console.error('Add building response must include player_building.id, but received 204 No Content.');
-                return null;
-            }
-
-            const data = await response.json().catch(() => null) as {
-                player_building?: { id?: number };
-            } | null;
-            const createdId = data?.player_building?.id;
-
-            if (typeof createdId === 'number' && Number.isInteger(createdId) && createdId > 0) {
-                return createdId;
-            }
-
-            console.error('Building was created but no backend player building ID was returned.');
-            return null;
-        } catch (error) {
-            console.error('Error sending building to backend:', error);
+        const mapId = this.map?.id;
+        if (!mapId) {
+            console.error('Map ID is null or undefined.');
             return null;
         }
+
+        const result = await BuildingService.addPlayerBuilding({
+            map_id: mapId,
+            building_id: this.currentBuildingId,
+            x: x,
+            y: y,
+        });
+        if (result.error) {
+            // Tell the player why the backend refused, for example not enough population.
+            this.scene.events.emit(SHOW_MESSAGE_EVENT, result.error);
+        }
+        return result.playerBuildingId;
     }
 
     private areTilesValid(startX: number, startY: number, width: number, height: number): boolean {
@@ -338,13 +303,6 @@ export class PlayerBuildingsService {
         return false; // No overlap
     }
 
-    private worldToTile(worldX: number, worldY: number): { x: number; y: number } {
-        // Inverse isometric transformation
-        const tileX = Math.floor((worldX / HALF_W + worldY / (HALF_H / 2)) / 2);
-        const tileY = Math.floor((worldY / (HALF_H / 2) - worldX / HALF_W) / 2);
-        return { x: tileX, y: tileY };
-    }
-
     private async placeBuildingAtMouse(input: Phaser.Input.InputPlugin): Promise<void> {
         // Update the preview one more time to ensure we have the latest state
         this.updateBuildingPreview(input.activePointer);
@@ -372,7 +330,7 @@ export class PlayerBuildingsService {
             input.activePointer.x,
             input.activePointer.y
         );
-        const tilePos = this.worldToTile(worldPoint.x, worldPoint.y);
+        const tilePos = isoToTile(worldPoint.x, worldPoint.y);
 
         // Send POST request to backend
         const createdPlayerBuildingId = await this.sendBuildingToBackend(tilePos.x, tilePos.y);
@@ -395,6 +353,7 @@ export class PlayerBuildingsService {
                 level: 1,
                 x: tilePos.x,
                 y: tilePos.y,
+                building_current_production: null,
             };
 
             // Register in registry so overlap checking is aware of the new building
@@ -431,7 +390,7 @@ export class PlayerBuildingsService {
         this.exitBuildingPlacementMode();
     }
 
-    private startBuildingPlacement(building: BuildingData): void {
+    private startBuildingPlacement(building: BuildingWithDetails): void {
         this.buildingPlacementMode = true;
         this.currentBuildingId = building.id;
         this.currentBuildingName = building.name;

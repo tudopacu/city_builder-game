@@ -1,5 +1,6 @@
 import { MapSummary } from '../models/GameMap';
-import { ContinentAccess, MapService } from '../services/MapService';
+import { MapService } from '../services/MapService';
+import type { ContinentAccess } from '../net/protocol';
 import { Area, atlasLink, drawChart, Geography } from './chart';
 import { loadWorldMap } from './loadWorldMap';
 import { CONFIG } from '../configuration';

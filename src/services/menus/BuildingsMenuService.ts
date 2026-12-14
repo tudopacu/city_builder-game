@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import {BuildingData} from "../../dto/getBuildingsResponse";
+import {BuildingWithDetails} from "../../net/protocol";
 import {MenuView, detail, menuButton} from './MenuView';
 import {PlayerInventory} from "../../models/PlayerInventory";
 import {ItemService} from "../ItemService";
@@ -32,7 +32,7 @@ export class BuildingsMenuService {
         if (!body) return;
         body.replaceChildren();
 
-        const buildings: BuildingData[] = this.scene.registry.get("buildings") || [];
+        const buildings: BuildingWithDetails[] = this.scene.registry.get("buildings") || [];
         const inventories: PlayerInventory[] = this.scene.registry.get("playerInventories") || [];
         const population = PopulationService.getCurrent(this.scene);
 
@@ -63,7 +63,7 @@ export class BuildingsMenuService {
         }
     }
 
-    private canAfford(building: BuildingData, inventories: PlayerInventory[]): boolean {
+    private canAfford(building: BuildingWithDetails, inventories: PlayerInventory[]): boolean {
         return (building.costs || []).every(cost =>
             ItemService.getAvailableQuantity(cost.item_id, inventories) >= cost.quantity,
         );

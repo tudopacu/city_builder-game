@@ -1,12 +1,26 @@
-import { AtlasMarker, GameMap, MapSummary } from '../models/GameMap';
-import { CONFIG } from '../configuration';
 import Phaser from "phaser";
+import { ApiError, getJson } from '../net/http';
+import {
+    ContinentAccess,
+    GetAtlasMarkersResponse,
+    GetContinentAccessResponse,
+    GetFirstMapResponse,
+    GetMapResponse,
+} from '../net/protocol';
+import { AtlasMarker, GameMap, MapSummary } from '../models/GameMap';
 import {Tile} from "../models/Tile";
 
-export interface ContinentAccess {
-    continent: string;
-    required_age: string;
-    unlocked: boolean;
+// Loads a path and turns API refusals into messages the World Map can show.
+// Network errors and aborts pass through unchanged.
+async function loadOrExplain<T>(path: string, signal: AbortSignal | undefined, failed: string, signedOut = failed): Promise<T> {
+    try {
+        return await getJson<T>(path, signal);
+    } catch (error) {
+        if (error instanceof ApiError) {
+            throw new Error(error.status === 401 ? signedOut : failed);
+        }
+        throw error;
+    }
 }
 
 export class MapService {
@@ -30,34 +44,33 @@ export class MapService {
     }
 
     static async getContinentAccess(signal: AbortSignal): Promise<Map<string, ContinentAccess>> {
-        const response = await fetch(`${CONFIG.backendUrl}/maps/continents`, { credentials: 'include', signal });
-        // The world overview is also visible before signing in.
-        if (response.status === 401) return new Map();
-        if (!response.ok) throw new Error('Continent unlocks could not be loaded.');
-        const data: { continents: ContinentAccess[] } = await response.json();
+        let data: GetContinentAccessResponse;
+        try {
+            data = await getJson<GetContinentAccessResponse>('/maps/continents', signal);
+        } catch (error) {
+            if (!(error instanceof ApiError)) throw error;
+            // The world overview is also visible before signing in.
+            if (error.status === 401) return new Map();
+            throw new Error('Continent unlocks could not be loaded.');
+        }
         return new Map(data.continents.map(rule => [rule.continent, rule]));
     }
 
     static async getAtlasMarkers(signal: AbortSignal): Promise<AtlasMarker[]> {
-        const response = await fetch(`${CONFIG.backendUrl}/maps/atlas`, { credentials: 'include', signal });
-        if (response.status === 401) throw new Error('Sign in through the player portal to see the villages.');
-        if (!response.ok) throw new Error('Villages could not be loaded.');
-        const data: { maps: AtlasMarker[] } = await response.json();
+        const data = await loadOrExplain<GetAtlasMarkersResponse>('/maps/atlas', signal,
+            'Villages could not be loaded.', 'Sign in through the player portal to see the villages.');
         return data.maps;
     }
 
     static async getFirstMap(signal?: AbortSignal): Promise<MapSummary | null> {
-        const response = await fetch(`${CONFIG.backendUrl}/maps/first`, { credentials: 'include', signal });
-        if (response.status === 401) throw new Error('Sign in through the player portal to see the village.');
-        if (!response.ok) throw new Error('The village could not be loaded.');
-        const data: { map: MapSummary | null } = await response.json();
+        const data = await loadOrExplain<GetFirstMapResponse>('/maps/first', signal,
+            'The village could not be loaded.', 'Sign in through the player portal to see the village.');
         return data.map;
     }
 
     static async getMap(id: number, signal?: AbortSignal): Promise<GameMap> {
-        const response = await fetch(`${CONFIG.backendUrl}/game/map/${id}`, { credentials: 'include', signal });
-        if (!response.ok) throw new Error('The village map could not be opened.');
-        const data: { map: GameMap } = await response.json();
-        return data.map;
+        const { map } = await loadOrExplain<GetMapResponse>(`/game/map/${id}`, signal, 'The village map could not be opened.');
+        // No building stands on a tile until the player's buildings are loaded (WorldLayer.enrichMap).
+        return { ...map, terrains: map.terrains.map(terrain => ({ ...terrain, player_building_id: null })) };
     }
 }

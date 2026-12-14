@@ -1,10 +1,7 @@
 import Phaser from 'phaser';
-import { mapTextureKey } from "../constants/constants";
+import { mapTextureKey, TILE_FRAME_HEIGHT, TILE_FRAME_WIDTH } from "../constants/constants";
 import { GameMap } from "../models/GameMap";
 import {CONFIG} from "../configuration";
-
-const TILE_WIDTH = 64;
-const TILE_HEIGHT = 64;
 
 export class ImagePreloadingService {
   private scene: Phaser.Scene;
@@ -37,8 +34,8 @@ export class ImagePreloadingService {
     const image = map.image_url || '/images/maps/grass_water_and_rocks.png';
 
     this.scene.load.spritesheet(mapTextureKey(map.id), CONFIG.cdnUrl + image, {
-      frameWidth: TILE_WIDTH,
-      frameHeight: TILE_HEIGHT,
+      frameWidth: TILE_FRAME_WIDTH,
+      frameHeight: TILE_FRAME_HEIGHT,
     });
   }
 

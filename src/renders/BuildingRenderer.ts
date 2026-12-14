@@ -1,4 +1,4 @@
-import {IsometricService} from "../services/IsometricService";
+import {tileToIso} from "../render/isoProjection";
 import {PlayerBuilding} from "../models/PlayerBuilding";
 
 const BUILDING_LABEL_OFFSET_Y = 10;
@@ -38,7 +38,7 @@ export class BuildingRenderer {
     }
 
     public renderBuilding(playerBuilding: PlayerBuilding): void {
-        const { isoX, isoY } = IsometricService.toIsometricCoordinates(playerBuilding.x, playerBuilding.y);
+        const { isoX, isoY } = tileToIso(playerBuilding.x, playerBuilding.y);
 
         const buildingImage = this.scene.add.image(isoX, isoY, 'building_' + playerBuilding.building.id);
         buildingImage.setOrigin(0.5, 1);

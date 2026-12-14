@@ -1,7 +1,6 @@
 import Phaser from 'phaser';
-import { CONFIG } from '../configuration';
-import { BuildingData } from '../dto/getBuildingsResponse';
-import { GetPopulationResponse } from '../dto/getPopulationResponse';
+import { getJson } from '../net/http';
+import { BuildingWithDetails, GetPopulationResponse } from '../net/protocol';
 import { Population } from '../models/Population';
 
 export const POPULATION_CHANGED_EVENT = 'populationChanged';
@@ -24,17 +23,7 @@ const refreshStates = new WeakMap<Phaser.Scene, RefreshState>();
 export class PopulationService {
     static async getPopulation(mapId: number): Promise<Population | null> {
         try {
-            const response = await fetch(`${CONFIG.backendUrl}/game/get_player_population/${mapId}`, {
-                method: 'GET',
-                credentials: 'include',
-                headers: { 'Content-Type': 'application/json' },
-            });
-
-            if (!response.ok) {
-                throw new Error(`Failed to fetch population: ${response.statusText}`);
-            }
-
-            const data = await response.json() as GetPopulationResponse;
+            const data = await getJson<GetPopulationResponse>(`/game/get_player_population/${mapId}`);
             return data.population || null;
         } catch (error) {
             console.error('Error fetching population:', error);
@@ -95,17 +84,17 @@ export class PopulationService {
     }
 
     // Population a building uses while it exists. Missing means none.
-    static getCost(building: BuildingData): number {
+    static getCost(building: BuildingWithDetails): number {
         return building.population_cost ?? 0;
     }
 
     // Population a housing building adds while it exists. Missing means none.
-    static getCapacity(building: BuildingData): number {
+    static getCapacity(building: BuildingWithDetails): number {
         return building.population_capacity ?? 0;
     }
 
     // Unknown population does not block building. The backend checks it again anyway.
-    static hasEnoughFor(building: BuildingData, population: Population | null): boolean {
+    static hasEnoughFor(building: BuildingWithDetails, population: Population | null): boolean {
         const cost = PopulationService.getCost(building);
         return cost <= 0 || population === null || population.available >= cost;
     }

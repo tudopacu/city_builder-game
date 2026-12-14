@@ -1,5 +1,1 @@
-export interface RoadType {
-    id: number;
-    type: string;
-    image_url: string;
-}
+export type { RoadType } from '../net/protocol';

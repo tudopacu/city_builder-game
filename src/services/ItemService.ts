@@ -1,23 +1,12 @@
-import { CONFIG } from '../configuration';
+import { getJson } from '../net/http';
+import { GetItemsResponse, GetPlayerInventoriesResponse } from '../net/protocol';
 import { Item } from '../models/Item';
-import { GetItemsResponse } from '../dto/getItemsResponse';
-import { GetPlayerInventoriesResponse } from '../dto/getPlayerInventoriesResponse';
 import { PlayerInventory } from '../models/PlayerInventory';
 
 export class ItemService {
     static async getItems(): Promise<Item[]> {
         try {
-            const response = await fetch(`${CONFIG.backendUrl}/game/items`, {
-                method: 'GET',
-                credentials: 'include',
-                headers: { 'Content-Type': 'application/json' },
-            });
-
-            if (!response.ok) {
-                throw new Error(`Failed to fetch items: ${response.statusText}`);
-            }
-
-            const data = await response.json() as GetItemsResponse;
+            const data = await getJson<GetItemsResponse>('/game/items');
             return data.items || [];
         } catch (error) {
             console.error('Error fetching items:', error);
@@ -27,17 +16,7 @@ export class ItemService {
 
     static async getPlayerInventories(mapId: number): Promise<PlayerInventory[]> {
         try {
-            const response = await fetch(`${CONFIG.backendUrl}/game/get_player_inventories/${mapId}`, {
-                method: 'GET',
-                credentials: 'include',
-                headers: { 'Content-Type': 'application/json' },
-            });
-
-            if (!response.ok) {
-                throw new Error(`Failed to fetch player inventories: ${response.statusText}`);
-            }
-
-            const data = await response.json() as GetPlayerInventoriesResponse;
+            const data = await getJson<GetPlayerInventoriesResponse>(`/game/get_player_inventories/${mapId}`);
             return data.player_inventory?.player_inventories || [];
         } catch (error) {
             console.error('Error fetching player inventories:', error);

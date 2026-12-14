@@ -57,7 +57,6 @@ export function startGame(config: GameConfig): Phaser.Game {
 }
 
 export { GameConfig } from './types';
-export { ApiService } from './services/ApiService';
 
 declare global {
   interface Window {
