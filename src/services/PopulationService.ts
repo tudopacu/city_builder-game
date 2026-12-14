@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { getJson } from '../net/http';
 import { GetPopulationResponse } from '../net/protocol';
 import { Population } from '../models/Population';
+import { villageStore } from '../application/villageStore';
 
 export const POPULATION_CHANGED_EVENT = 'populationChanged';
 export const SHOW_MESSAGE_EVENT = 'showMessage';
@@ -80,11 +81,11 @@ export class PopulationService {
 
     // Null means unknown: not loaded yet, or the last read failed.
     static getCurrent(scene: Phaser.Scene): Population | null {
-        return scene.registry.get('population') ?? null;
+        return villageStore(scene).get('population');
     }
 
     private static publish(scene: Phaser.Scene, population: Population | null): void {
-        scene.registry.set('population', population);
+        villageStore(scene).set('population', population);
         scene.events.emit(POPULATION_CHANGED_EVENT, population);
     }
 
