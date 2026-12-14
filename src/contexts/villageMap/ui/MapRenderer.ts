@@ -1,6 +1,7 @@
 import {tileToIso, TILE_FRAME_WIDTH} from "../../../render/isoProjection";
 import {villageStore} from "../../../shared/villageStore";
 import {villageEvents} from "../../../shared/villageEvents";
+import {pressedOnCanvas} from "../../../shared/ui/pointer";
 import type { Terrain } from '../../../net/protocol';
 
 /** Texture key of a village map's tile sheet. */
@@ -44,7 +45,8 @@ export class MapRenderer {
             tileImg.setOrigin(0.5, 1);
 
             tileImg.setInteractive();
-            tileImg.on('pointerdown', () => {
+            tileImg.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+                if (!pressedOnCanvas(pointer, this.scene.game.canvas)) return;
                 const liveMap = villageStore(this.scene).get("map");
                 const liveTile: Terrain = liveMap?.terrains.find(t => t.x === tile.x && t.y === tile.y) ?? tile;
                 villageEvents(this.scene).emit('tileClicked', liveTile);

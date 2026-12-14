@@ -8,6 +8,7 @@ import {describePlacementProblem, PlacementProblem, placementProblem} from "../d
 import {villageEvents} from "../../../shared/villageEvents";
 import type {VillageContext} from "../../../shared/villageContext";
 import {placeBuilding} from "../application/construction";
+import {pressedOnCanvas} from "../../../shared/ui/pointer";
 
 // Building overlay constants
 const OVERLAY_OFFSET_Y = 16;
@@ -48,7 +49,7 @@ export class PlacementController {
         });
 
         this.scene.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-            if (this.active) {
+            if (this.active && pressedOnCanvas(pointer, this.scene.game.canvas)) {
                 this.handlePointerDown(pointer);
             }
         });

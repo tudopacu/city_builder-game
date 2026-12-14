@@ -6,6 +6,7 @@ import {PlacementController} from "../contexts/construction/ui/PlacementControll
 import {BuildingClickController} from "../contexts/construction/ui/BuildingClickController";
 import type { GameMap, Player } from '../net/protocol';
 import { villageContext } from './villageContext';
+import { pressedOnCanvas } from '../shared/ui/pointer';
 
 
 export class GameScene extends Phaser.Scene {
@@ -50,7 +51,7 @@ export class GameScene extends Phaser.Scene {
     private setupCameraControls(): void {
     // Enable camera drag with mouse
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-      if (this.isPointerBusy()) {
+      if (this.isPointerBusy() || !pressedOnCanvas(pointer, this.game.canvas)) {
         return;
       }
       this.cameraDragStartX = pointer.x;
@@ -58,7 +59,8 @@ export class GameScene extends Phaser.Scene {
     });
 
     this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
-      if (pointer.isDown && !this.isPointerBusy()) {
+      // A drag that began on a menu or toolbar does not move the camera.
+      if (pointer.isDown && !this.isPointerBusy() && pressedOnCanvas(pointer, this.game.canvas)) {
         const deltaX = pointer.x - this.cameraDragStartX;
         const deltaY = pointer.y - this.cameraDragStartY;
 

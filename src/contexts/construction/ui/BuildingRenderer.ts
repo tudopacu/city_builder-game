@@ -3,6 +3,7 @@ import {footprintOf, frontCorner} from "../../../shared/footprint";
 import {isReady} from "../../production/domain/production";
 import {villageStore} from "../../../shared/villageStore";
 import {villageEvents} from "../../../shared/villageEvents";
+import {clickedOnCanvas} from "../../../shared/ui/pointer";
 import type { PlayerBuilding } from '../../../net/protocol';
 
 const BUILDING_LABEL_OFFSET_Y = 10;
@@ -55,6 +56,7 @@ export class BuildingRenderer {
         buildingImage.setDepth(isoY);
         buildingImage.setInteractive();
         buildingImage.on('pointerup', (pointer: Phaser.Input.Pointer) => {
+            if (!clickedOnCanvas(pointer, this.scene.game.canvas)) return;
             const pointerMovement = Phaser.Math.Distance.Between(
                 pointer.downX,
                 pointer.downY,
