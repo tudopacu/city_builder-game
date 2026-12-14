@@ -9,6 +9,7 @@ import {BuildingService} from "./BuildingService";
 import {ItemService} from "./ItemService";
 import {PlayerInventory} from "../models/PlayerInventory";
 import {PopulationService, SHOW_MESSAGE_EVENT} from "./PopulationService";
+import {villageStore} from "../application/villageStore";
 import {Footprint, footprintWithFrontCorner} from "../shared/footprint";
 import {canAfford} from "../domain/storage";
 import {canSupport, populationCost} from "../domain/population";
@@ -46,7 +47,7 @@ export class PlayerBuildingsService {
     private PREVIEW_ALPHA = 0.7;
 
     private get map(): GameMap | null {
-        return this.scene.registry.get("map") ?? null;
+        return villageStore(this.scene).get("map");
     }
 
     constructor(

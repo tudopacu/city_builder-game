@@ -1,7 +1,7 @@
 import {tileToIso} from "../render/isoProjection";
 import {mapTextureKey, TILE_FRAME_WIDTH} from "../constants/constants";
-import {GameMap} from "../models/GameMap";
 import {Tile} from "../models/Tile";
+import {villageStore} from "../application/villageStore";
 
 export class MapRenderer {
     constructor(
@@ -10,7 +10,7 @@ export class MapRenderer {
     ) {}
 
     public async renderMap(): Promise<void> {
-        const map: GameMap | undefined = this.scene.registry.get("map");
+        const map = villageStore(this.scene).get("map");
 
         if (!map) {
             console.error("No map data available to render the map.");
@@ -42,7 +42,7 @@ export class MapRenderer {
 
             tileImg.setInteractive();
             tileImg.on('pointerdown', () => {
-                const liveMap: GameMap = this.scene.registry.get("map");
+                const liveMap = villageStore(this.scene).get("map");
                 const liveTile: Tile = liveMap?.terrains.find(t => t.x === tile.x && t.y === tile.y) ?? tile;
                 this.scene.events.emit('tileClicked', liveTile);
             });

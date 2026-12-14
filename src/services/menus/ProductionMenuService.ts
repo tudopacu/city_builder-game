@@ -1,5 +1,4 @@
 import Phaser from 'phaser';
-import { GameMap } from '../../models/GameMap';
 import { PlayerInventory } from '../../models/PlayerInventory';
 import { BuildingCurrentProduction, PlayerBuilding } from '../../models/PlayerBuilding';
 import { BuildingProductionItem, BuildingWithDetails } from '../../net/protocol';
@@ -8,6 +7,7 @@ import { BuildingService } from '../BuildingService';
 import { ItemService } from '../ItemService';
 import { missingCapacity } from '../../domain/storage';
 import { isReady, secondsLeft } from '../../domain/production';
+import { villageStore } from '../../application/villageStore';
 
 export class ProductionMenuService {
     private productionTimer: Phaser.Time.TimerEvent | null = null;
@@ -129,7 +129,7 @@ export class ProductionMenuService {
                 production.building_production_id,
             );
             if (success) {
-                const map: GameMap | undefined = this.scene.registry.get('map');
+                const map = villageStore(this.scene).get('map');
                 if (map) {
                     this.scene.registry.set('playerInventories',
                         await ItemService.getPlayerInventories(map.id));

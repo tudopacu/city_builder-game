@@ -10,6 +10,7 @@ import {Item} from "../models/Item";
 import {MapRenderer} from "../renders/MapRenderer";
 import {BuildingRenderer} from "../renders/BuildingRenderer";
 import {GameMap} from "../models/GameMap";
+import {villageStore} from "../application/villageStore";
 
 export class WorldLayer {
   private layer!: Layer;
@@ -47,7 +48,7 @@ export class WorldLayer {
     const map = this.selectedMap ?? await this.loadFirstMap();
     await this.loadRoads(map.id);
     await this.loadPlayerBuildings(map.id);
-    this.scene.registry.set("map", map);
+    villageStore(this.scene).set("map", map);
     await this.loadPlayerInventories(map.id);
     await PopulationService.refresh(this.scene, map.id);
 
