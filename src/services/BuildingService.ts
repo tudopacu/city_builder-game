@@ -2,12 +2,10 @@ import { ApiError, getJson, send } from '../net/http';
 import {
     AddBuildingRequest,
     AddPlayerBuildingResponse,
-    BuildingCurrentProduction,
     BuildingWithDetails,
     GetBuildingsResponse,
     GetPlayerBuildingsResponse,
     PlayerBuilding,
-    StartProductionResponse,
 } from '../net/protocol';
 
 export interface AddBuildingResult {
@@ -78,37 +76,6 @@ export class BuildingService {
             }
             console.error('Error removing player building:', error);
             return { success: false };
-        }
-    }
-
-    static async startProduction(
-        playerBuildingId: number,
-        buildingProductionId: number,
-    ): Promise<BuildingCurrentProduction | null> {
-        try {
-            const response = await send('POST', `/game/start_production/${playerBuildingId}/${buildingProductionId}`);
-            const data = await response.json() as StartProductionResponse;
-            return data.building_current_production || null;
-        } catch (error) {
-            if (!(error instanceof ApiError)) {
-                console.error('Error starting production:', error);
-            }
-            return null;
-        }
-    }
-
-    static async collectProduction(
-        playerBuildingId: number,
-        buildingProductionId: number,
-    ): Promise<boolean> {
-        try {
-            await send('PUT', `/game/collect_production/${playerBuildingId}/${buildingProductionId}`);
-            return true;
-        } catch (error) {
-            if (!(error instanceof ApiError)) {
-                console.error('Error collecting production:', error);
-            }
-            return false;
         }
     }
 }

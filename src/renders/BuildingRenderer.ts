@@ -1,6 +1,6 @@
 import {tileToIso} from "../render/isoProjection";
 import {footprintOf, frontCorner} from "../shared/footprint";
-import {isReady} from "../domain/production";
+import {isReady} from "../contexts/production/domain/production";
 import {villageStore} from "../application/villageStore";
 import {villageEvents} from "../application/villageEvents";
 import type { PlayerBuilding } from '../net/protocol';

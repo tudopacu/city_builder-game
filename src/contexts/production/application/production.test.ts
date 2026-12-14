@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CONFIG } from '../configuration';
-import type { BuildingCurrentProduction, GameMap, PlayerBuilding } from '../net/protocol';
-import { jsonResponse, silenceConsoleErrors, stubFetch } from '../testing/fetchStub';
-import { testVillageContext } from '../testing/villageContext';
+import { CONFIG } from '../../../configuration';
+import type { BuildingCurrentProduction, GameMap, PlayerBuilding } from '../../../net/protocol';
+import { jsonResponse, silenceConsoleErrors, stubFetch } from '../../../testing/fetchStub';
+import { testVillageContext } from '../../../testing/villageContext';
 import { collectProduction, startProduction } from './production';
 
 const now = Date.parse('2026-12-14T10:00:00Z');

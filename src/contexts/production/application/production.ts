@@ -1,11 +1,11 @@
 // Use cases for starting and collecting production in a building.
 
 import { isReady } from '../domain/production';
-import { missingCapacity } from '../contexts/storage/domain/storage';
-import type { BuildingCurrentProduction, BuildingProductionItem, PlayerBuilding } from '../net/protocol';
-import { BuildingService } from '../services/BuildingService';
-import { ItemService } from '../contexts/storage/api/ItemService';
-import { failed, Outcome, succeeded, VillageContext } from './villageContext';
+import { missingCapacity } from '../../storage/domain/storage';
+import type { BuildingCurrentProduction, BuildingProductionItem, PlayerBuilding } from '../../../net/protocol';
+import { ProductionService } from '../api/ProductionService';
+import { ItemService } from '../../storage/api/ItemService';
+import { failed, Outcome, succeeded, VillageContext } from '../../../application/villageContext';
 
 function withProduction(
     buildings: PlayerBuilding[],
@@ -22,7 +22,7 @@ export async function startProduction(
     playerBuildingId: number,
     recipe: BuildingProductionItem,
 ): Promise<Outcome<BuildingCurrentProduction>> {
-    const job = await BuildingService.startProduction(playerBuildingId, recipe.building_production_id);
+    const job = await ProductionService.startProduction(playerBuildingId, recipe.building_production_id);
     if (!job) return failed('The production could not be started.');
 
     context.store.update('playerBuildings', buildings => withProduction(buildings, playerBuildingId, job));
@@ -42,7 +42,7 @@ export async function collectProduction(
         return failed(`Not enough space in the storage. Missing ${missing} ${missing === 1 ? 'unit' : 'units'} of space.`);
     }
 
-    const collected = await BuildingService.collectProduction(playerBuildingId, job.building_production_id);
+    const collected = await ProductionService.collectProduction(playerBuildingId, job.building_production_id);
     if (!collected) return failed('The production could not be collected.');
 
     const map = store.get('map');

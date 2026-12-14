@@ -1,12 +1,12 @@
 import Phaser from 'phaser';
-import { BuildingCurrentProduction, BuildingProductionItem } from '../../net/protocol';
-import { MenuView, menuButton, detail } from './MenuView';
-import { missingCapacity } from '../../contexts/storage/domain/storage';
-import { isReady, secondsLeft } from '../../domain/production';
-import { villageStore } from '../../application/villageStore';
-import {villageEvents} from "../../application/villageEvents";
-import { villageContext } from '../../application/villageContext';
-import { collectProduction, startProduction } from '../../application/production';
+import { BuildingCurrentProduction, BuildingProductionItem } from '../../../net/protocol';
+import { MenuView, menuButton, detail } from '../../../services/menus/MenuView';
+import { missingCapacity } from '../../storage/domain/storage';
+import { isReady, secondsLeft } from '../domain/production';
+import { villageStore } from '../../../application/villageStore';
+import {villageEvents} from "../../../application/villageEvents";
+import { villageContext } from '../../../application/villageContext';
+import { collectProduction, startProduction } from '../application/production';
 
 export class ProductionMenuService {
     private productionTimer: Phaser.Time.TimerEvent | null = null;
