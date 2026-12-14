@@ -5,6 +5,7 @@ import Camera = Phaser.Cameras.Scene2D.Camera;
 import {PlacementController} from "../contexts/construction/ui/PlacementController";
 import {BuildingClickController} from "../contexts/construction/ui/BuildingClickController";
 import type { GameMap, Player } from '../net/protocol';
+import { villageContext } from '../game/villageContext';
 
 
 export class GameScene extends Phaser.Scene {
@@ -29,9 +30,11 @@ export class GameScene extends Phaser.Scene {
   }
 
   create() {
+    // One use-case context for the village, shared by the menus and the controllers.
+    const context = villageContext(this);
     this.worldLayer.create();
     this.worldCamera = this.cameras.main;
-    this.hudLayer = new HUDLayer(this, this.player);
+    this.hudLayer = new HUDLayer(this, this.player, context);
     this.hudLayer.create();
 
     this.hudCamera = this.cameras.add(0, 0, this.scale.width, this.scale.height, false, 'HUDCamera');
@@ -40,8 +43,8 @@ export class GameScene extends Phaser.Scene {
 
     this.setupCameraControls();
 
-    this.placementController = new PlacementController(this, this.worldLayer, this.worldCamera);
-    this.buildingClickController = new BuildingClickController(this);
+    this.placementController = new PlacementController(this, this.worldLayer.getLayer(), this.worldCamera, context);
+    this.buildingClickController = new BuildingClickController(this, context);
   }
 
     private setupCameraControls(): void {

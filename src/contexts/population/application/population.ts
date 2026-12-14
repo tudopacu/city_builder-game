@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import type { Population } from '../../../net/protocol';
-import { villageStore } from '../../../application/villageStore';
-import {villageEvents} from "../../../application/villageEvents";
+import { villageStore } from '../../../shared/villageStore';
+import {villageEvents} from "../../../shared/villageEvents";
 import { PopulationService } from '../api/PopulationService';
 
 // After a failed read the population is unknown, so we try again a few times.

@@ -1,10 +1,10 @@
 import Phaser from "phaser";
-import {MenuView, detail, menuButton} from '../../../services/menus/MenuView';
+import {MenuView, detail, menuButton} from '../../../shared/ui/MenuView';
 import {canAfford, quantityOf} from "../../storage/domain/storage";
 import {canSupport, populationCapacity, populationCost} from "../../population/domain/population";
-import {villageStore} from "../../../application/villageStore";
+import {villageStore} from "../../../shared/villageStore";
 import { ensurePopulationLoaded, currentPopulation } from "../../population/application/population";
-import {villageEvents} from "../../../application/villageEvents";
+import {villageEvents} from "../../../shared/villageEvents";
 
 export class BuildingsMenuService {
     private body?: HTMLElement;

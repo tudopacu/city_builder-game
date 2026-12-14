@@ -1,6 +1,6 @@
 import {tileToIso, TILE_FRAME_WIDTH} from "../../../render/isoProjection";
-import {villageStore} from "../../../application/villageStore";
-import {villageEvents} from "../../../application/villageEvents";
+import {villageStore} from "../../../shared/villageStore";
+import {villageEvents} from "../../../shared/villageEvents";
 import type { Terrain } from '../../../net/protocol';
 
 /** Texture key of a village map's tile sheet. */

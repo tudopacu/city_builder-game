@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { TILE_FRAME_HEIGHT, TILE_FRAME_WIDTH } from "../render/isoProjection";
 import { mapTextureKey } from "../contexts/villageMap/ui/MapRenderer";
 import {CONFIG} from "../configuration";
-import {villageStore} from "../application/villageStore";
+import {villageStore} from "../shared/villageStore";
 
 export class ImagePreloadingService {
   private scene: Phaser.Scene;

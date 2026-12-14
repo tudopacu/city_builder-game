@@ -6,9 +6,10 @@ import {ProductionMenuService} from "../contexts/production/ui/ProductionMenuSer
 import {StorageMenuService} from "../contexts/storage/ui/StorageMenuService";
 import { currentPopulation } from "../contexts/population/application/population";
 
-import {MenuView, detail} from '../services/menus/MenuView';
-import {villageEvents} from "../application/villageEvents";
+import {MenuView, detail} from '../shared/ui/MenuView';
+import {villageEvents} from "../shared/villageEvents";
 import type { Player, Population } from '../net/protocol';
+import type { VillageContext } from '../shared/villageContext';
 
 export class HUDLayer {
   private layer!: Layer;
@@ -21,6 +22,7 @@ export class HUDLayer {
   constructor(
       private scene: Phaser.Scene,
       private player: Player,
+      private context: VillageContext,
   ) {}
 
   public getLayer(): Layer {
@@ -36,7 +38,7 @@ export class HUDLayer {
     });
     this.mainMenuService = new MainMenuService(this.scene, view);
     this.buildingsMenuService = new BuildingsMenuService(this.scene, view);
-    this.productionMenuService = new ProductionMenuService(this.scene, view);
+    this.productionMenuService = new ProductionMenuService(this.scene, view, this.context);
     this.storageMenuService = new StorageMenuService(this.scene, view);
     this.mainMenuService.createMenu();
     this.createStatusBar(view.root);

@@ -1,13 +1,12 @@
 import Phaser from "phaser";
 import {isoToTile, tileToIso} from "../../../render/isoProjection";
-import {WorldLayer} from "../../../layers/WorldLayer";
 import Camera = Phaser.Cameras.Scene2D.Camera;
 import {BuildingWithDetails} from "../../../net/protocol";
-import {villageStore} from "../../../application/villageStore";
+import {villageStore} from "../../../shared/villageStore";
 import {Footprint, footprintWithFrontCorner} from "../../../shared/footprint";
 import {describePlacementProblem, PlacementProblem, placementProblem} from "../domain/construction";
-import {villageEvents} from "../../../application/villageEvents";
-import {villageContext} from "../../../application/villageContext";
+import {villageEvents} from "../../../shared/villageEvents";
+import type {VillageContext} from "../../../shared/villageContext";
 import {placeBuilding} from "../application/construction";
 
 // Building overlay constants
@@ -37,8 +36,10 @@ export class PlacementController {
 
     constructor(
         private scene: Phaser.Scene,
-        private worldLayer: WorldLayer,
-        private worldCamera: Camera
+        // The world layer: the preview is drawn there, above the buildings.
+        private layer: Phaser.GameObjects.Layer,
+        private worldCamera: Camera,
+        private context: VillageContext,
     ) {
         this.scene.input.keyboard?.on('keydown-ESC', () => {
             if (this.active) {
@@ -121,7 +122,7 @@ export class PlacementController {
             this.buildingPreview.setOrigin(0.5, 1);
             this.buildingPreview.setAlpha(PREVIEW_ALPHA);
             this.buildingPreview.setDepth(10000); // High depth to always be on top
-            this.worldLayer.getLayer().add(this.buildingPreview);
+            this.layer.add(this.buildingPreview);
         } else {
             this.buildingPreview.setPosition(isoCoords.isoX, isoCoords.isoY);
         }
@@ -155,7 +156,7 @@ export class PlacementController {
             );
             this.buildingOverlay.setOrigin(0.5, 0.5);
             this.buildingOverlay.setDepth(9999); // Just below building preview
-            this.worldLayer.getLayer().add(this.buildingOverlay);
+            this.layer.add(this.buildingOverlay);
         } else {
             this.buildingOverlay.setPosition(isoCoords.isoX, isoCoords.isoY - OVERLAY_OFFSET_Y);
             this.buildingOverlay.setFillStyle(overlayColor, OVERLAY_ALPHA);
@@ -178,7 +179,7 @@ export class PlacementController {
 
         this.placementPending = true;
         try {
-            const outcome = await placeBuilding(villageContext(this.scene), building, footprint);
+            const outcome = await placeBuilding(this.context, building, footprint);
             if (!outcome.ok) {
                 // Stay in placement mode so the player can try another tile.
                 villageEvents(this.scene).emit('messageRequested', outcome.message);

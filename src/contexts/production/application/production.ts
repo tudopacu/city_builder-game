@@ -5,7 +5,7 @@ import { missingCapacity } from '../../storage/domain/storage';
 import type { BuildingCurrentProduction, BuildingProductionItem, PlayerBuilding } from '../../../net/protocol';
 import { ProductionService } from '../api/ProductionService';
 import { ItemService } from '../../storage/api/ItemService';
-import { failed, Outcome, succeeded, VillageContext } from '../../../application/villageContext';
+import { failed, Outcome, succeeded, VillageContext } from '../../../shared/villageContext';
 
 function withProduction(
     buildings: PlayerBuilding[],

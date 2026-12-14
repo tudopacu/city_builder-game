@@ -9,7 +9,7 @@ import type { BuildingWithDetails, PlayerBuilding } from '../../../net/protocol'
 import { BuildingService } from '../api/BuildingService';
 import { ItemService } from '../../storage/api/ItemService';
 import type { Footprint } from '../../../shared/footprint';
-import { failed, Outcome, succeeded, VillageContext } from '../../../application/villageContext';
+import { failed, Outcome, succeeded, VillageContext } from '../../../shared/villageContext';
 
 export const NOT_ENOUGH_POPULATION = 'Not enough population. Build housing first.';
 export const NOT_ENOUGH_ITEMS = 'You do not have enough items for this building.';

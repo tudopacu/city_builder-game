@@ -2,7 +2,7 @@ import { EventEmitter } from 'node:events';
 import type Phaser from 'phaser';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { removeBuilding } from '../application/construction';
-import { failed, succeeded } from '../../../application/villageContext';
+import { failed, succeeded, VillageContext } from '../../../shared/villageContext';
 import { BuildingClickController } from './BuildingClickController';
 
 // The removal itself is tested with the use case; here only what the click does.
@@ -23,14 +23,16 @@ function fakeScene() {
         events,
         input: { keyboard: keys, setDefaultCursor: (cursor: string) => cursors.push(cursor) },
     };
-    const controller = new BuildingClickController(scene as unknown as Phaser.Scene);
+    // removeBuilding is mocked, so the context is only passed through.
+    const context = {} as VillageContext;
+    const controller = new BuildingClickController(scene as unknown as Phaser.Scene, context);
     for (const name of ['storageMenuRequested', 'productionMenuRequested', 'messageRequested']) {
         events.on(name, (...args: unknown[]) => emitted.push([name, ...args]));
     }
     const click = (id: number) => events.emit('buildingClicked', id);
     const clickTile = (x: number, y: number) =>
         events.emit('tileClicked', { tile_id: 1, x, y, type: 'grass', walkable: true, set_x: 0, set_y: 0 });
-    return { controller, events, emitted, keys, cursors, click, clickTile };
+    return { controller, context, events, emitted, keys, cursors, click, clickTile };
 }
 
 describe('BuildingClickController', () => {
@@ -70,14 +72,14 @@ describe('BuildingClickController', () => {
 
     it('removes the clicked building in remove mode, then leaves remove mode', async () => {
         vi.mocked(removeBuilding).mockResolvedValue(succeeded(undefined));
-        const { controller, events, emitted, cursors, click } = fakeScene();
+        const { controller, context, events, emitted, cursors, click } = fakeScene();
 
         events.emit('removeModeRequested');
         expect(controller.removeModeActive).toBe(true);
         click(4);
         await vi.waitFor(() => expect(controller.removeModeActive).toBe(false));
 
-        expect(vi.mocked(removeBuilding).mock.calls[0][1]).toBe(4);
+        expect(vi.mocked(removeBuilding).mock.calls[0]).toEqual([context, 4]);
         expect(cursors.at(-1)).toBe('default');
         expect(emitted).toEqual([]);
     });

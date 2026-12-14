@@ -1,8 +1,8 @@
 import {tileToIso} from "../../../render/isoProjection";
 import {footprintOf, frontCorner} from "../../../shared/footprint";
 import {isReady} from "../../production/domain/production";
-import {villageStore} from "../../../application/villageStore";
-import {villageEvents} from "../../../application/villageEvents";
+import {villageStore} from "../../../shared/villageStore";
+import {villageEvents} from "../../../shared/villageEvents";
 import type { PlayerBuilding } from '../../../net/protocol';
 
 const BUILDING_LABEL_OFFSET_Y = 10;

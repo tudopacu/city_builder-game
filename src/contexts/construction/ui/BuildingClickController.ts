@@ -1,9 +1,9 @@
 import Phaser from "phaser";
-import {villageStore} from "../../../application/villageStore";
+import {villageStore} from "../../../shared/villageStore";
 import {buildingAt, isStorage} from "../domain/construction";
 import type {Terrain} from "../../../net/protocol";
-import {villageEvents} from "../../../application/villageEvents";
-import {villageContext} from "../../../application/villageContext";
+import {villageEvents} from "../../../shared/villageEvents";
+import type {VillageContext} from "../../../shared/villageContext";
 import {removeBuilding} from "../application/construction";
 
 // SVG data URL for a red X cursor (32x32, hotspot at center 16,16)
@@ -22,7 +22,7 @@ export class BuildingClickController {
 
     private removeMode = false;
 
-    constructor(private scene: Phaser.Scene) {
+    constructor(private scene: Phaser.Scene, private context: VillageContext) {
         this.scene.input.keyboard?.on('keydown-ESC', () => {
             if (this.removeMode) {
                 this.exitRemoveMode();
@@ -64,7 +64,7 @@ export class BuildingClickController {
     }
 
     private async remove(playerBuildingId: number): Promise<void> {
-        const outcome = await removeBuilding(villageContext(this.scene), playerBuildingId);
+        const outcome = await removeBuilding(this.context, playerBuildingId);
         if (!outcome.ok) {
             // For example: housing cannot be removed while its population is in use.
             villageEvents(this.scene).emit('messageRequested', outcome.message);

@@ -8,7 +8,7 @@ import { refreshPopulation } from '../contexts/population/application/population
 import Layer = Phaser.GameObjects.Layer;
 import {MapRenderer} from "../contexts/villageMap/ui/MapRenderer";
 import {BuildingRenderer} from "../contexts/construction/ui/BuildingRenderer";
-import {villageStore} from "../application/villageStore";
+import {villageStore} from "../shared/villageStore";
 import type { GameMap, Item } from '../net/protocol';
 
 export class WorldLayer {

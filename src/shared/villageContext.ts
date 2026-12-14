@@ -1,9 +1,7 @@
-import type Phaser from 'phaser';
-import { refreshPopulation } from '../contexts/population/application/population';
-import { VillageEventBus, villageEvents } from './villageEvents';
-import { VillageStore, villageStore } from './villageStore';
+import type { VillageEventBus } from './villageEvents';
+import type { VillageStore } from './villageStore';
 
-/** What the use cases need from the open village. Tests pass their own. */
+/** What the use cases need from the open village. game/villageContext.ts builds it; tests pass their own. */
 export interface VillageContext {
     store: VillageStore;
     events: VillageEventBus;
@@ -11,15 +9,6 @@ export interface VillageContext {
     refreshPopulation(mapId: number): Promise<void>;
     /** Milliseconds since the epoch. */
     now(): number;
-}
-
-export function villageContext(scene: Phaser.Scene): VillageContext {
-    return {
-        store: villageStore(scene),
-        events: villageEvents(scene),
-        refreshPopulation: mapId => refreshPopulation(scene, mapId),
-        now: () => Date.now(),
-    };
 }
 
 /** The result of a use case: its value, or a message to show the player. */

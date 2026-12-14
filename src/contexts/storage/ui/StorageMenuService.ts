@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
-import { MenuView, detail } from '../../../services/menus/MenuView';
-import { villageStore } from '../../../application/villageStore';
-import {villageEvents} from "../../../application/villageEvents";
+import { MenuView, detail } from '../../../shared/ui/MenuView';
+import { villageStore } from '../../../shared/villageStore';
+import {villageEvents} from "../../../shared/villageEvents";
 
 export class StorageMenuService {
 

@@ -1,11 +1,11 @@
 import Phaser from 'phaser';
 import { BuildingCurrentProduction, BuildingProductionItem } from '../../../net/protocol';
-import { MenuView, menuButton, detail } from '../../../services/menus/MenuView';
+import { MenuView, menuButton, detail } from '../../../shared/ui/MenuView';
 import { missingCapacity } from '../../storage/domain/storage';
 import { isReady, secondsLeft } from '../domain/production';
-import { villageStore } from '../../../application/villageStore';
-import {villageEvents} from "../../../application/villageEvents";
-import { villageContext } from '../../../application/villageContext';
+import { villageStore } from '../../../shared/villageStore';
+import {villageEvents} from "../../../shared/villageEvents";
+import type { VillageContext } from '../../../shared/villageContext';
 import { collectProduction, startProduction } from '../application/production';
 
 export class ProductionMenuService {
@@ -15,6 +15,7 @@ export class ProductionMenuService {
     constructor(
         private scene: Phaser.Scene,
         private view: MenuView,
+        private context: VillageContext,
     ) {
         villageEvents(this.scene).on('productionMenuRequested', (playerBuildingId: number) => {
             void this.showProductionMenu(playerBuildingId);
@@ -95,7 +96,7 @@ export class ProductionMenuService {
     }
 
     private async startProduction(production: BuildingProductionItem, playerBuildingId: number): Promise<boolean> {
-        const outcome = await startProduction(villageContext(this.scene), playerBuildingId, production);
+        const outcome = await startProduction(this.context, playerBuildingId, production);
         if (!outcome.ok) {
             villageEvents(this.scene).emit('messageRequested', outcome.message);
         }
@@ -110,7 +111,7 @@ export class ProductionMenuService {
 
         this.collectingProduction = true;
         try {
-            const outcome = await collectProduction(villageContext(this.scene), playerBuildingId, production);
+            const outcome = await collectProduction(this.context, playerBuildingId, production);
             if (outcome.ok) {
                 if (body.isConnected) this.view.close();
             } else {
