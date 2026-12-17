@@ -50,6 +50,7 @@ export interface BuildingProductionItem {
 
 /** Go: dto.BuildingWithDetails (api/dto/buildingWithDetails.go). Values are for level 1. */
 export interface BuildingWithDetails {
+    level_images?: { level: number; image_url: string }[];
     id: number;
     name: string;
     image_url?: string;
@@ -87,7 +88,15 @@ export interface BuildingCurrentProduction {
 }
 
 /** Go: dto.PlayerBuilding (api/dto/playerBuilding.go) */
+export interface BuildingUpgrade {
+    level: number;
+    /** Unix milliseconds on the server clock. */
+    finishes_at: number;
+    server_time: number;
+}
+
 export interface PlayerBuilding {
+    upgrade?: BuildingUpgrade;
     id: number;
     building: Building;
     level: number;
@@ -137,7 +146,7 @@ export interface Item {
     name: string;
     description?: string;
     type: string;
-    icon_url?: string;
+    image_url?: string;
     is_tradeable: boolean;
 }
 
@@ -283,4 +292,44 @@ export interface Road {
 /** GET /game/roads/:map_id */
 export interface GetRoadsResponse {
     roads: Road[];
+}
+
+// GET /game/research. Unix timestamps are in seconds, using the server clock.
+export interface ResearchMaterial {
+    item_id: number;
+    item_name: string;
+    quantity: number;
+}
+
+export interface ResearchNode {
+    id: number;
+    age_id: number;
+    parent_id: number | null;
+    name: string;
+    is_final: boolean;
+    reward: string;
+    costs?: ResearchMaterial[];
+    cost_item_id: number;
+    cost_name: string;
+    cost_quantity: number;
+    duration_seconds: number;
+    status: 'locked' | 'available' | 'ongoing' | 'completed';
+    finishes_at?: number;
+}
+
+export interface ResearchTree {
+    age_id: number;
+    server_time: number;
+    ages: { id: number; name: string }[];
+    nodes: ResearchNode[];
+    levels: {
+        id: number;
+        building_id: number;
+        level: number;
+        duration_seconds?: number;
+        costs?: ResearchMaterial[];
+        outputs?: Record<number, number> | null;
+    }[];
+    items: number[];
+    stock: Record<number, number>;
 }

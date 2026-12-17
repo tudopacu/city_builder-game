@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isoToTile, tileToIso } from './isoProjection';
+import { buildingFootprint, groundToTile, isoToTile, tileToIso } from './isoProjection';
 
 describe('tileToIso', () => {
     it.each([
@@ -14,6 +14,18 @@ describe('tileToIso', () => {
 
     it('accepts fractional tiles, as used to centre the camera', () => {
         expect(tileToIso(4.5, 4.5)).toEqual({ isoX: 0, isoY: 144 });
+    });
+});
+
+describe('building footprints', () => {
+    it('covers four ground diamonds and picks each visible cell in a 2 by 2 building', () => {
+        expect(buildingFootprint(0, 0, 2, 2)).toEqual([
+            {x: 0, y: -48}, {x: 64, y: -16}, {x: 0, y: 16}, {x: -64, y: -16},
+        ]);
+        for (const x of [0, 1]) for (const y of [0, 1]) {
+            const cell = tileToIso(x, y);
+            expect(groundToTile(cell.isoX, cell.isoY - 32)).toEqual({x, y});
+        }
     });
 });
 

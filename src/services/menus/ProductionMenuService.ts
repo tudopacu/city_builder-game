@@ -1,11 +1,15 @@
+import { formatDuration } from '../duration';
 import Phaser from 'phaser';
 import { GameMap } from '../../models/GameMap';
 import { PlayerInventory } from '../../models/PlayerInventory';
 import { BuildingCurrentProduction, PlayerBuilding } from '../../models/PlayerBuilding';
-import { BuildingProductionItem, BuildingWithDetails } from '../../net/protocol';
-import { MenuView, menuButton, detail } from './MenuView';
+import { BuildingProductionItem, BuildingWithDetails, Item } from '../../net/protocol';
+import { MenuView, menuButton, detail, itemDetail } from './MenuView';
 import { BuildingService } from '../BuildingService';
 import { ItemService } from '../ItemService';
+
+import { addUpgradeAction, showUpgradeProgress } from '../BuildingUpgradeService';
+import { getResearch } from '../ResearchService';
 
 export class ProductionMenuService {
     private productionTimer: Phaser.Time.TimerEvent | null = null;
@@ -25,20 +29,38 @@ export class ProductionMenuService {
         const playerBuildings: PlayerBuilding[] = this.scene.registry.get('playerBuildings') || [];
         const buildings: BuildingWithDetails[] = this.scene.registry.get('buildings') || [];
         const playerBuilding = playerBuildings.find(building => building.id === playerBuildingId);
+        const reopen = () => void this.showProductionMenu(playerBuildingId);
+        if (playerBuilding?.upgrade) {
+            showUpgradeProgress(this.scene, this.view, playerBuilding, reopen);
+            return;
+        }
         const currentProduction = playerBuilding?.building_current_production;
         if (currentProduction) {
             this.showCurrentProduction(currentProduction, playerBuildingId);
             return;
         }
 
+        const items: Item[] = this.scene.registry.get('items') || [];
         const buildingId = playerBuilding?.building?.id;
         const building = buildings.find(candidate => candidate.id === buildingId);
-        const productions = building?.productions || [];
-
         const body = this.view.open('Building Production');
+        const loading = detail(body, 'Loading production…');
+        const tree = await getResearch().catch(() => null);
+        if (!body.isConnected) return;
+        loading.remove();
+        if (!tree) { detail(body, 'Production availability could not be loaded.', 'shortage'); return; }
+        if (playerBuilding) addUpgradeAction(this.scene, body, playerBuilding, tree, reopen);
+        const level = tree.levels.find(l => l.building_id === buildingId && l.level === playerBuilding?.level);
+        const outputs = level?.outputs;
+        const productions = (building?.productions || []).filter(p => tree.items.includes(p.item_id))
+            .flatMap(p => {
+                if (!outputs) return [p];
+                const quantity = outputs[p.building_production_id];
+                return quantity > 0 ? [{...p, quantity}] : [];
+            });
         if (!productions.length) detail(body, 'No productions available.');
         for (const production of productions) {
-            const row = menuButton(`${production.item_name} × ${production.quantity}`, async () => {
+            const row = menuButton('', async () => {
                 row.disabled = true;
                 try {
                     const started = await this.startProduction(production, playerBuildingId);
@@ -48,6 +70,7 @@ export class ProductionMenuService {
                 }
             });
             row.classList.add('village-choice');
+            itemDetail(row, items.find(item => item.id === production.item_id), `${production.item_name} × ${production.quantity}`);
             detail(row, `Production time: ${production.production_time_seconds}s`, 'choice-detail');
             body.append(row);
         }
@@ -58,11 +81,21 @@ export class ProductionMenuService {
             this.productionTimer?.remove(false);
             this.productionTimer = null;
         });
+        const owned = (this.scene.registry.get('playerBuildings') as PlayerBuilding[]).find(b => b.id === playerBuildingId);
+        if (owned) {
+            void getResearch().then(tree => {
+                if (body.isConnected) addUpgradeAction(this.scene, body, owned, tree, () => void this.showProductionMenu(playerBuildingId));
+            }).catch(() => { /* Production stays usable if upgrade information is unavailable. */ });
+        }
         const done = production.status.toLowerCase() === 'done';
         const missingSpace = done ? this.getMissingStorageSpace(production) : 0;
         const insufficientSpace = missingSpace > 0;
 
-        detail(body, `${production.item_name} × ${production.quantity}`);
+        const buildings: BuildingWithDetails[] = this.scene.registry.get('buildings') || [];
+        const recipe = buildings.find(b => b.id === owned?.building.id)?.productions?.find(
+            p => p.building_production_id === production.building_production_id);
+        const items: Item[] = this.scene.registry.get('items') || [];
+        itemDetail(body, items.find(item => item.id === recipe?.item_id), `${production.item_name} × ${production.quantity}`);
         detail(body, `Status: ${production.status}`, 'choice-detail');
         if (done) {
             if (insufficientSpace) {
@@ -81,7 +114,7 @@ export class ProductionMenuService {
         }
 
         const updateTimer = (): void => {
-            timer.textContent = `Time left: ${this.formatTime(timeLeft)}`;
+            timer.textContent = `Time left: ${formatDuration(timeLeft)}`;
         };
         updateTimer();
         this.productionTimer = this.scene.time.addEvent({
@@ -174,12 +207,5 @@ export class ProductionMenuService {
 
     private getTimeLeftSeconds(production: BuildingCurrentProduction): number {
         return Math.max(0, Math.ceil((Date.parse(production.end_time) - Date.now()) / 1000));
-    }
-
-    private formatTime(totalSeconds: number): string {
-        const hours = Math.floor(totalSeconds / 3600);
-        const minutes = Math.floor((totalSeconds % 3600) / 60);
-        const seconds = totalSeconds % 60;
-        return [hours, minutes, seconds].map(value => value.toString().padStart(2, '0')).join(':');
     }
 }

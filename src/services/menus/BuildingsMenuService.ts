@@ -5,8 +5,11 @@ import {PlayerInventory} from "../../models/PlayerInventory";
 import {ItemService} from "../ItemService";
 import {POPULATION_CHANGED_EVENT, PopulationService} from "../PopulationService";
 
+import { getResearch } from '../ResearchService';
+
 export class BuildingsMenuService {
     private body?: HTMLElement;
+    private unlocked?: Set<number>;
     constructor(
         private scene: Phaser.Scene,
         private view: MenuView
@@ -15,7 +18,14 @@ export class BuildingsMenuService {
             // If the population is unknown (failed read), try to load it again now.
             PopulationService.ensureLoaded(this.scene);
             this.body = this.view.open('Select a Building', () => { this.body = undefined; });
-            this.showBuildingList();
+            this.unlocked = undefined;
+            const body = this.body;
+            detail(body, 'Loading buildings…');
+            void getResearch().then(tree => {
+                if (body !== this.body) return;
+                this.unlocked = new Set(tree.levels.filter(l => l.level === 1).map(l => l.building_id));
+                this.showBuildingList();
+            }).catch(() => { if (body.isConnected) body.textContent = 'Building availability could not be loaded.'; });
         });
 
         // Redraw an open menu when the population changes, so its rows and labels
@@ -29,7 +39,7 @@ export class BuildingsMenuService {
 
     private showBuildingList(): void {
         const body = this.body;
-        if (!body) return;
+        if (!body || !this.unlocked) return;
         body.replaceChildren();
 
         const buildings: BuildingWithDetails[] = this.scene.registry.get("buildings") || [];
@@ -37,7 +47,7 @@ export class BuildingsMenuService {
         const population = PopulationService.getCurrent(this.scene);
 
         if (!buildings.length) detail(body, 'Failed to load buildings.', 'shortage');
-        for (const building of buildings) {
+        for (const building of buildings.filter(b => this.unlocked?.has(b.id))) {
             const row = menuButton(building.name, () => {
                 this.view.close();
                 this.scene.events.emit('startBuildingPlacementEvent', building);

@@ -1,3 +1,6 @@
+import { CONFIG } from '../../configuration';
+import type { Item } from '../../net/protocol';
+
 export function menuButton(label: string, action: () => void, primary = false): HTMLButtonElement {
     const button = document.createElement('button');
     button.type = 'button';
@@ -13,6 +16,18 @@ export function detail(parent: HTMLElement, value: string, className = ''): HTML
     line.textContent = value;
     parent.append(line);
     return line;
+}
+
+export function itemDetail(parent: HTMLElement, item: Item | undefined, label: string): void {
+    const line = detail(parent, label);
+    if (!item?.image_url) return;
+
+    const image = document.createElement('img');
+    image.className = 'village-item-image';
+    image.alt = '';
+    image.src = (CONFIG.cdnUrl ?? '') + item.image_url;
+    image.addEventListener('error', () => image.remove(), {once: true});
+    line.prepend(image);
 }
 
 export class MenuView {

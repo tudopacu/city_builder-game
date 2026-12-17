@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { MenuView, menuButton } from './MenuView';
 
+import { ResearchMenuService } from './ResearchMenuService';
+
 export class MainMenuService {
     constructor(private scene: Phaser.Scene, private view: MenuView) {}
 
@@ -19,7 +21,8 @@ export class MainMenuService {
             this.view.close();
             this.scene.events.emit('removeButtonClicked');
         });
-        bar.append(build, world, remove);
+        const research = new ResearchMenuService(this.scene, this.view);
+        bar.append(build, menuButton('Research', () => research.open()), world, remove);
         this.view.root.append(bar);
     }
 }

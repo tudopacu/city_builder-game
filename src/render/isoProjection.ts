@@ -24,6 +24,22 @@ export function tileToIso(x: number, y: number): IsoPoint {
     };
 }
 
+// Tiles are 64x64 frames with a centered 64x32 ground diamond. The map
+// renderer anchors the bottom of the frame at tileToIso(x, y).
+const GROUND_TOP_OFFSET = HALF_H + HALF_H / 2;
+
+export function groundToTile(x: number, y: number): TilePoint {
+    return isoToTile(x, y + GROUND_TOP_OFFSET);
+}
+
+export function buildingFootprint(x: number, y: number, width: number, length: number) {
+    const corner = (tx: number, ty: number) => {
+        const { isoX, isoY } = tileToIso(tx, ty);
+        return {x: isoX, y: isoY - GROUND_TOP_OFFSET};
+    };
+    return [corner(x, y), corner(x + width, y), corner(x + width, y + length), corner(x, y + length)];
+}
+
 // The tile under a world pixel position, the inverse of tileToIso rounded down to whole tiles.
 export function isoToTile(isoX: number, isoY: number): TilePoint {
     return {

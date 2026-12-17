@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { mapTextureKey, TILE_FRAME_HEIGHT, TILE_FRAME_WIDTH } from "../constants/constants";
 import { GameMap } from "../models/GameMap";
+import type { BuildingWithDetails, Item } from '../net/protocol';
 import {CONFIG} from "../configuration";
 
 export class ImagePreloadingService {
@@ -12,8 +13,8 @@ export class ImagePreloadingService {
 
   public load(): void {
     console.log('Loading assets...');
-    const buildings = this.scene.registry.get('buildings') || [];
-    const items = this.scene.registry.get('items') || [];
+    const buildings: BuildingWithDetails[] = this.scene.registry.get('buildings') || [];
+    const items: Item[] = this.scene.registry.get('items') || [];
     const roads = this.scene.registry.get('roads') || [];
 
     const assets = [
@@ -26,6 +27,11 @@ export class ImagePreloadingService {
       this.scene.load.image(`${asset.type}_${asset.id}`, CONFIG.cdnUrl + asset.image_url);
     });
 
+    for (const building of buildings) {
+      for (const image of building.level_images ?? []) {
+        this.scene.load.image(`building_${building.id}_level_${image.level}`, CONFIG.cdnUrl + image.image_url);
+      }
+    }
     this.scene.load.start();
   }
 

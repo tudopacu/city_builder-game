@@ -41,7 +41,8 @@ export class MapRenderer {
             tileImg.setOrigin(0.5, 1);
 
             tileImg.setInteractive();
-            tileImg.on('pointerdown', () => {
+            tileImg.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+                if (pointer.event.target !== this.scene.game.canvas) return;
                 const liveMap: GameMap = this.scene.registry.get("map");
                 const liveTile: Tile = liveMap?.terrains.find(t => t.x === tile.x && t.y === tile.y) ?? tile;
                 this.scene.events.emit('tileClicked', liveTile);

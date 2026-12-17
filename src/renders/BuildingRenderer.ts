@@ -1,4 +1,4 @@
-import {tileToIso} from "../render/isoProjection";
+import {buildingFootprint} from "../render/isoProjection";
 import {PlayerBuilding} from "../models/PlayerBuilding";
 
 const BUILDING_LABEL_OFFSET_Y = 10;
@@ -18,6 +18,10 @@ export class BuildingRenderer {
         private scene: Phaser.Scene,
         private layer: Phaser.GameObjects.Layer
     ) {
+        this.scene.events.on('buildingUpgraded', (building: PlayerBuilding) => {
+            this.removeBuildingObjects(building.id);
+            this.renderBuilding(building);
+        });
         this.scene.events.on('productionCollected', () => this.refreshProductionMarkers());
         this.scene.events.on('productionUpdated', () => this.refreshProductionMarkers());
     }
@@ -38,13 +42,21 @@ export class BuildingRenderer {
     }
 
     public renderBuilding(playerBuilding: PlayerBuilding): void {
-        const { isoX, isoY } = tileToIso(playerBuilding.x, playerBuilding.y);
-
-        const buildingImage = this.scene.add.image(isoX, isoY, 'building_' + playerBuilding.building.id);
+        const {building, x, y, level} = playerBuilding;
+        const [, right, front, left] = buildingFootprint(x, y, building.width, building.length);
+        const isoX = (right.x + left.x) / 2;
+        const isoY = front.y;
+        const baseKey = `building_${building.id}`;
+        const levelKey = `${baseKey}_level_${level}`;
+        const texture = this.scene.textures.exists(levelKey) ? levelKey : baseKey;
+        const buildingImage = this.scene.add.image(isoX, isoY, texture);
+        buildingImage.setScale((right.x - left.x) / buildingImage.width);
         buildingImage.setOrigin(0.5, 1);
         buildingImage.setDepth(isoY);
         buildingImage.setInteractive();
         buildingImage.on('pointerup', (pointer: Phaser.Input.Pointer) => {
+            // Phaser also receives window events from the overlaid village menus.
+            if (pointer.event.target !== this.scene.game.canvas) return;
             const pointerMovement = Phaser.Math.Distance.Between(
                 pointer.downX,
                 pointer.downY,
@@ -65,7 +77,7 @@ export class BuildingRenderer {
         text.setOrigin(0.5, 1);
         text.setDepth(isoY + 1);
 
-        const productionMarker = this.scene.add.text(isoX, isoY - buildingImage.height, '!', {
+        const productionMarker = this.scene.add.text(isoX, isoY - buildingImage.displayHeight, '!', {
             fontSize: '28px',
             color: '#ff0000',
             fontStyle: 'bold',

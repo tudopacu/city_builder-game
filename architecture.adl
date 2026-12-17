@@ -1,0 +1,119 @@
+// =============================================================================
+// architecture.adl  -  city_builder-game (GameClient)
+// =============================================================================
+// System view : /Users/tpascu/Personal/architecture.adl  (component GameClient)
+// Evidence    : this repo's working tree as of 2026-12-17 (has uncommitted changes).
+// Notation    : Acme-style ADL, see the system file for keywords.
+// =============================================================================
+
+System GameClient = {
+  Property framework = "Phaser 3 (^3.70), TypeScript (strict, per AGENTS.md), webpack, Vitest";
+  Property entry = "src/main.ts exports startGame(config) and sets window.startCityBuilderGame.";
+  Property canvas = "Phaser config 3840 x 2160, Phaser.Scale.RESIZE with CENTER_BOTH (src/main.ts).";
+  Property state = "No authoritative state. Every value comes from GameAPI.";
+  Property env = "VITE_API_URL and VITE_CDN_URL, injected at build time by webpack DefinePlugin (webpack.config.js). Defaults: http://localhost:8081 and http://localhost:8084/html. CI passes http://citybuilder.home.ro:8081 and http://citybuilder.home.ro:8084/html as Docker build args.";
+  Property scripts = "build, dev, watch, lint, type-check and typecheck, test (vitest). Run: npm test -- --run (AGENTS.md).";
+  Property ci = ".github/workflows/deploy.yml, on push to master, self-hosted runner: build and push ghcr.io/tudopacu/city_builder-game:<sha>, then repository_dispatch 'update-image' (app phaser-game). The dispatch string is correct.";
+
+  Component Entry = {
+    Property file = "src/main.ts";
+    Property responsibility = "Adds the portal controls stylesheet (assets/portal/controls.css). Mounts the world atlas on #atlas. On village select, Player.getPlayer() and MapService.getMap(village.id, signal) load in parallel, the tab title becomes '<map name> | Rise of Epochs', and startGame({ player, map }) runs. startGame hides the atlas, shows #game-container and reloads the page on the next hashchange.";
+    Port start;
+  };
+
+  Component Atlas = {
+    Property path = "src/atlas/ (atlas.ts, chart.ts, loadWorldMap.ts); src/assets/atlas/ (atlas.css, geography.json, polar.webp, relief.webp, valley.jpg, village.png, crown.png, mist.svg, wordmark.png)";
+    Property data = "tools/build_atlas.py and tools/atlas-regions.json rebuild the geography assets.";
+    Property responsibility = "World map: continents, historic regions, villages from GET /maps/atlas, placed by the atlas location the CMS stores on maps.";
+    Port api;
+  };
+
+  Component GameScene = {
+    Property file = "src/scenes/GameScene.ts";
+    Property responsibility = "Phaser scene built in startGame as new GameScene(config.player, config.map). Uses src/layers (WorldLayer, HUDLayer) and src/renders (MapRenderer, BuildingRenderer).";
+    Port start;
+  };
+
+  Component Layers = {
+    Property files = "src/layers/WorldLayer.ts, src/layers/HUDLayer.ts";
+  };
+
+  Component Renderers = {
+    Property files = "src/renders/MapRenderer.ts, src/renders/BuildingRenderer.ts, src/render/isoProjection.ts";
+    Property projection = "tileToIso(x, y): isoX = (x - y) * HALF_W, isoY = (x + y) * HALF_H / 2, where HALF_W and HALF_H are half the tile frame size (src/constants/constants.ts). The file comment gives 64 x 64 frames with a 64 x 32 ground diamond, so isoX = (x - y) * 32 and isoY = (x + y) * 16. The same file has groundToTile, isoToTile and buildingFootprint.";
+  };
+
+  Component Services = {
+    Property path = "src/services/";
+    Property files = "MapService, PlayerService, PlayerBuildingsService, BuildingService, BuildingUpgradeService, ItemService, RoadService, ResearchService, PopulationService, ImagePreloadingService, duration.ts";
+    Port api;
+  };
+
+  Component Menus = {
+    Property path = "src/services/menus/";
+    Property files = "MainMenuService, BuildingsMenuService, BuildingDetailsMenuService, ProductionMenuService, ResearchMenuService, MenuView, researchLayout.ts";
+  };
+
+  Component Net = {
+    Property files = "src/net/http.ts (the one fetch wrapper: credentials include, JSON bodies, ApiError), src/net/protocol.ts (request and response types that mirror the Go DTOs)";
+    Property rule = "Every HTTP call goes through http.ts. protocol.ts names the Go struct each type mirrors. Change both sides in the same commit.";
+    Port api;
+  };
+
+  Component Models = {
+    Property path = "src/models/";
+    Property files = "GameMap, Tile, Building, PlayerBuilding, Item, PlayerInventory, Population, Player, Road, RoadType, Intersection";
+  };
+
+  Component Types = {
+    Property files = "src/types/index.ts (GameConfig and shared types), src/configuration/index.ts (reads the VITE_* values), src/constants/constants.ts (tile frame size and other constants), src/index.html";
+  };
+
+  Component Testing = {
+    Property files = "src/testing/fetchStub.ts; *.test.ts beside sources (Vitest). Tests exist for http, isoProjection, BuildingService, ItemService, MapService, PlayerService, PopulationService, RoadService and researchLayout.";
+  };
+
+  // ---------------------------------------------------------------------------
+  // Connectors
+  // ---------------------------------------------------------------------------
+
+  Connector ClientToGameAPI = {
+    Property protocol = "HTTP/1.1 JSON with credentials (see system-level BrowserToGameAPI)";
+    Property endpoints = "GET /game/get_player, GET /game/map/:id, GET /game/buildings, GET /game/items, GET /game/research, POST /game/research/:id, GET /game/roads/:map_id, GET /game/get_player_buildings/:map_id, GET /game/get_player_inventories/:map_id, GET /game/get_player_population/:map_id, POST /game/add_building, DELETE /game/remove_player_building/:id, POST /game/upgrade_building/:id/:level, POST /game/start_production/:id/:production, PUT /game/collect_production/:id/:production, GET /maps/atlas, GET /maps/continents, GET /maps/first";
+    Role caller;     // Net.api
+    Role callee;     // GameAPI.http
+  };
+
+  Connector ImageFetch = {
+    Property protocol = "HTTP GET to VITE_CDN_URL (StaticAssets, :8084/html)";
+    Role consumer;   // Renderers, Atlas
+    Role provider;   // StaticAssets.http
+  };
+
+  Attachments {
+    Entry.start to GameScene.start;
+    Atlas.api to ClientToGameAPI.caller;
+    Services.api to ClientToGameAPI.caller;
+    Net.api to ClientToGameAPI.caller;
+  };
+
+  // ---------------------------------------------------------------------------
+  // Drift
+  // ---------------------------------------------------------------------------
+
+  Drift GameDrift = {
+    Property readme = "README.md documents GET /api/map and a 10x10 fallback map. Code calls GET /game/map/:id. No fallback map was found in src/ (non-test files).";
+    Property implementationDoc = "IMPLEMENTATION.md is an early snapshot (no atlas, no login flow). Treat it as history.";
+    Property deployedBuildArgs = "CI passes VITE_API_URL and VITE_CDN_URL as build args. VITE_GAME_URL is not used here.";
+    Property missingArt = "Building and item images the CMS points at (/images/buildings/early_hominin/, /images/items/early_hominin/) are untracked or absent in city_builder-static, so the deployed client may show broken images.";
+  };
+
+  // ---------------------------------------------------------------------------
+  // Constraints
+  // ---------------------------------------------------------------------------
+
+  Constraint SingleHttpClient = "Every backend call goes through src/net/http.ts. Services do not call fetch directly.";
+  Constraint WireParity = "A change to a server DTO updates src/net/protocol.ts in the same change (AGENTS.md; protocol.ts header).";
+  Constraint NoAnyInNet = "No any types in src/net/ protocol payloads (AGENTS.md). Strict mode: noImplicitAny, strictNullChecks.";
+  Constraint Projection = "Tile-to-pixel math lives only in src/render/isoProjection.ts (AGENTS.md and the file's own header comment).";
+  Constraint Auth = "The client never stores or sends a token itself. The session travels in the auth_token cookie (credentials: include). GameAPI sets that cookie HttpOnly, so no script can read it; the client only sends it.";

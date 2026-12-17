@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { MapService } from '../services/MapService';
 import { ImagePreloadingService } from '../services/ImagePreloadingService';
+import { watchBuildingUpgrades } from '../services/BuildingUpgradeService';
 import { BuildingService } from '../services/BuildingService';
 import { ItemService } from '../services/ItemService';
 import { RoadService } from '../services/RoadService';
@@ -59,6 +60,7 @@ export class WorldLayer {
     this.scene.load.once('complete', () => {
       this.mapRenderer?.renderMap();
       this.buildingRenderer?.renderPlayerBuildings();
+      watchBuildingUpgrades(this.scene, map.id);
     });
     this.imagePreloadingService?.load();
   }
@@ -100,8 +102,8 @@ export class WorldLayer {
 
       for (let dx = 0; dx < playerBuilding.building.width; dx++) {
          for (let dy = 0; dy < playerBuilding.building.length; dy++) {
-          const tileX = playerBuilding.x - dx;
-          const tileY = playerBuilding.y - dy;
+          const tileX = playerBuilding.x + dx;
+          const tileY = playerBuilding.y + dy;
 
           if (tileX < 0 || tileY < 0) {
             throw new Error(`Building at position (${playerBuilding.x}, ${playerBuilding.y}) extends into negative coordinates at (${tileX}, ${tileY})`);

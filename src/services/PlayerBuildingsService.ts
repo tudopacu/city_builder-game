@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import {isoToTile, tileToIso} from "../render/isoProjection";
+import {buildingFootprint, groundToTile} from "../render/isoProjection";
 import {GameMap} from "../models/GameMap";
 import {WorldLayer} from "../layers/WorldLayer";
 import Camera = Phaser.Cameras.Scene2D.Camera;
@@ -20,10 +20,11 @@ const REMOVE_CURSOR =
 export class PlayerBuildingsService {
 
     private buildingPreview: Phaser.GameObjects.Image | null = null;
-    private buildingOverlay: Phaser.GameObjects.Rectangle | null = null;
+    private buildingOverlay: Phaser.GameObjects.Graphics | null = null;
     private isValidPlacement = false;
     private currentBuildingId = 1;
     private currentBuildingName = '';
+    private currentBuildingCategory = '';
     private currentBuildingWidth = 1;
     private currentBuildingHeight = 1;
     private currentBuildingCosts: BuildingCost[] = [];
@@ -32,9 +33,6 @@ export class PlayerBuildingsService {
     public buildingRemoveMode = false;
 
     // Building overlay constants
-    private OVERLAY_OFFSET_Y = 16;
-    private OVERLAY_WIDTH = 48;
-    private OVERLAY_HEIGHT = 24;
     private OVERLAY_ALPHA = 0.4;
     private PREVIEW_ALPHA = 0.7;
 
@@ -57,7 +55,7 @@ export class PlayerBuildingsService {
         });
 
         this.scene.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-            if (this.buildingPlacementMode) {
+            if (this.buildingPlacementMode && pointer.event.target === this.scene.game.canvas) {
                 this.placeBuilding(pointer, this.scene.input);
             }
         });
@@ -83,8 +81,9 @@ export class PlayerBuildingsService {
             } else if (!this.buildingRemoveMode && Number.isInteger(playerBuildingId) && playerBuildingId > 0) {
                 const playerBuildings: PlayerBuilding[] = this.scene.registry.get('playerBuildings') || [];
                 const clickedBuilding = playerBuildings.find(building => building.id === playerBuildingId);
-                if (clickedBuilding?.building.building_category.toLowerCase().includes('storage')) {
-                    this.scene.events.emit('buildingStorageClicked', playerBuildingId);
+                const category = clickedBuilding?.building.building_category.toLowerCase();
+                if (category?.includes('storage') || category === 'housing') {
+                    this.scene.events.emit('buildingDetailsClicked', playerBuildingId);
                 } else {
                     this.scene.events.emit('buildingProductionClicked', playerBuildingId);
                 }
@@ -143,14 +142,16 @@ export class PlayerBuildingsService {
             const removed = playerBuildings.find(b => b.id === playerBuildingId);
             const updated = playerBuildings.filter(b => b.id !== playerBuildingId);
             this.scene.registry.set("playerBuildings", updated);
+            const inventories: PlayerInventory[] = this.scene.registry.get('playerInventories') || [];
+            this.scene.registry.set('playerInventories', inventories.filter(i => i.player_building_id !== playerBuildingId));
 
             // Clear player_building_id from the occupied tiles in the live map
             const liveMap: GameMap | null = this.scene.registry.get("map");
             if (liveMap && removed) {
                 for (let dx = 0; dx < removed.building.width; dx++) {
                     for (let dy = 0; dy < removed.building.length; dy++) {
-                        const tileX = removed.x - dx;
-                        const tileY = removed.y - dy;
+                        const tileX = removed.x + dx;
+                        const tileY = removed.y + dy;
                         const tileIndex = liveMap.terrains.findIndex(t => t.x === tileX && t.y === tileY);
                         if (tileIndex !== -1) {
                             liveMap.terrains[tileIndex] = {
@@ -182,20 +183,23 @@ export class PlayerBuildingsService {
         const worldPoint = this.worldCamera.getWorldPoint(pointer.x, pointer.y);
 
         // Convert world coordinates to tile coordinates
-        const tilePos = isoToTile(worldPoint.x, worldPoint.y);
+        const tilePos = groundToTile(worldPoint.x, worldPoint.y);
 
         // Snap to isometric grid
-        const isoCoords = tileToIso(tilePos.x, tilePos.y);
+        const footprint = buildingFootprint(tilePos.x, tilePos.y, this.currentBuildingWidth, this.currentBuildingHeight);
+        const [, right, front, left] = footprint;
+        const centerX = (right.x + left.x) / 2;
 
         // Create or update building preview
         if (!this.buildingPreview) {
-            this.buildingPreview = this.scene.add.image(isoCoords.isoX, isoCoords.isoY, 'building_' + this.currentBuildingId);
+            this.buildingPreview = this.scene.add.image(centerX, front.y, 'building_' + this.currentBuildingId);
             this.buildingPreview.setOrigin(0.5, 1);
+            this.buildingPreview.setScale((right.x - left.x) / this.buildingPreview.width);
             this.buildingPreview.setAlpha(this.PREVIEW_ALPHA);
             this.buildingPreview.setDepth(10000); // High depth to always be on top
             this.worldLayer.getLayer().add(this.buildingPreview);
         } else {
-            this.buildingPreview.setPosition(isoCoords.isoX, isoCoords.isoY);
+            this.buildingPreview.setPosition(centerX, front.y);
         }
 
         // Check if placement is valid
@@ -208,23 +212,11 @@ export class PlayerBuildingsService {
 
         // Create or update overlay
         if (!this.buildingOverlay) {
-            const overlayColor = this.isValidPlacement ? 0x00ff00 : 0xff0000;
-            this.buildingOverlay = this.scene.add.rectangle(
-                isoCoords.isoX,
-                isoCoords.isoY - this.OVERLAY_OFFSET_Y,
-                this.OVERLAY_WIDTH,
-                this.OVERLAY_HEIGHT,
-                overlayColor,
-                this.OVERLAY_ALPHA
-            );
-            this.buildingOverlay.setOrigin(0.5, 0.5);
-            this.buildingOverlay.setDepth(9999); // Just below building preview
+            this.buildingOverlay = this.scene.add.graphics().setDepth(9999);
             this.worldLayer.getLayer().add(this.buildingOverlay);
-        } else {
-            const overlayColor = this.isValidPlacement ? 0x00ff00 : 0xff0000;
-            this.buildingOverlay.setPosition(isoCoords.isoX, isoCoords.isoY - this.OVERLAY_OFFSET_Y);
-            this.buildingOverlay.setFillStyle(overlayColor, this.OVERLAY_ALPHA);
         }
+        const overlayColor = this.isValidPlacement ? 0x00ff00 : 0xff0000;
+        this.buildingOverlay.clear().fillStyle(overlayColor, this.OVERLAY_ALPHA).fillPoints(footprint, true);
     }
 
     private async sendBuildingToBackend(x: number, y: number): Promise<number | null> {
@@ -330,7 +322,7 @@ export class PlayerBuildingsService {
             input.activePointer.x,
             input.activePointer.y
         );
-        const tilePos = isoToTile(worldPoint.x, worldPoint.y);
+        const tilePos = groundToTile(worldPoint.x, worldPoint.y);
 
         // Send POST request to backend
         const createdPlayerBuildingId = await this.sendBuildingToBackend(tilePos.x, tilePos.y);
@@ -348,7 +340,7 @@ export class PlayerBuildingsService {
                     description: '',
                     width: this.currentBuildingWidth,
                     length: this.currentBuildingHeight,
-                    building_category: '',
+                    building_category: this.currentBuildingCategory,
                 },
                 level: 1,
                 x: tilePos.x,
@@ -365,8 +357,8 @@ export class PlayerBuildingsService {
             if (liveMap) {
                 for (let dx = 0; dx < newPlayerBuilding.building.width; dx++) {
                     for (let dy = 0; dy < newPlayerBuilding.building.length; dy++) {
-                        const tileX = newPlayerBuilding.x - dx;
-                        const tileY = newPlayerBuilding.y - dy;
+                        const tileX = newPlayerBuilding.x + dx;
+                        const tileY = newPlayerBuilding.y + dy;
                         const tileIndex = liveMap.terrains.findIndex(t => t.x === tileX && t.y === tileY);
                         if (tileIndex !== -1) {
                             liveMap.terrains[tileIndex] = {
@@ -394,6 +386,7 @@ export class PlayerBuildingsService {
         this.buildingPlacementMode = true;
         this.currentBuildingId = building.id;
         this.currentBuildingName = building.name;
+        this.currentBuildingCategory = building.building_category;
         this.currentBuildingWidth = building.width;
         this.currentBuildingHeight = building.length;
         this.currentBuildingCosts = building.costs || [];

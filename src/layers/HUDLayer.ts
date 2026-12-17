@@ -4,7 +4,7 @@ import {MainMenuService} from "../services/menus/MainMenuService";
 import Layer = Phaser.GameObjects.Layer;
 import {BuildingsMenuService} from "../services/menus/BuildingsMenuService";
 import {ProductionMenuService} from "../services/menus/ProductionMenuService";
-import {StorageMenuService} from "../services/menus/StorageMenuService";
+import {BuildingDetailsMenuService} from "../services/menus/BuildingDetailsMenuService";
 import {POPULATION_CHANGED_EVENT, PopulationService, SHOW_MESSAGE_EVENT} from "../services/PopulationService";
 import {Population} from "../models/Population";
 
@@ -16,7 +16,7 @@ export class HUDLayer {
   public mainMenuService: MainMenuService | null = null;
   public buildingsMenuService: BuildingsMenuService | null = null;
   public productionMenuService: ProductionMenuService | null = null;
-  public storageMenuService: StorageMenuService | null = null;
+  public buildingDetailsMenuService: BuildingDetailsMenuService | null = null;
 
   constructor(
       private scene: Phaser.Scene,
@@ -37,7 +37,7 @@ export class HUDLayer {
     this.mainMenuService = new MainMenuService(this.scene, view);
     this.buildingsMenuService = new BuildingsMenuService(this.scene, view);
     this.productionMenuService = new ProductionMenuService(this.scene, view);
-    this.storageMenuService = new StorageMenuService(this.scene, view);
+    this.buildingDetailsMenuService = new BuildingDetailsMenuService(this.scene, view);
     this.mainMenuService.createMenu();
     this.createStatusBar(view.root);
   }
